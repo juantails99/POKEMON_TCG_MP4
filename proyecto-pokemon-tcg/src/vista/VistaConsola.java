@@ -31,10 +31,36 @@ public class VistaConsola implements VistaJuego {
     @Override
     public void iniciar() {
         System.out.println("=== POKEMON TCG - MODO CONSOLA ===");
-        configurarYArrancarPartida();
-        prepararActivosIniciales();
-        actualizar();
+        boolean cargada = menuInicioConsola();
+        if (!cargada) {
+            configurarYArrancarPartida();
+            prepararActivosIniciales();
+            actualizar();
+        }
         cicloJuego();
+    }
+
+    private boolean menuInicioConsola() {
+        while (!controlador.hayPartida()) {
+            System.out.println("1. Nueva partida");
+            System.out.println("2. Cargar partida guardada");
+            int op = leerOpcion(1, 2);
+            if (op == 1) {
+                return false;
+            }
+            List<String> guardadas = controlador.getPartidasGuardadas();
+            if (guardadas.isEmpty()) {
+                mostrarError("No se encontraron partidas guardadas.");
+                continue;
+            }
+            int idx = seleccionarOpcion("Selecciona el numero de partida a cargar:", guardadas, true);
+            if (idx >= 0) {
+                if (controlador.cargarPartida(guardadas.get(idx))) {
+                    return true;
+                }
+            }
+        }
+        return true;
     }
 
     private void configurarYArrancarPartida() {
@@ -77,8 +103,10 @@ public class VistaConsola implements VistaJuego {
             System.out.println("Llevas " + cartasElegidas.size() + "/20 cartas.");
             System.out.println("1. Agregar carta");
             System.out.println("2. Quitar ultima carta");
-            System.out.println("3. Finalizar mazo");
-            int op = leerOpcion(1, 3);
+            System.out.println("3. Guardar mazo en archivo");
+            System.out.println("4. Cargar mazo desde archivo");
+            System.out.println("5. Finalizar mazo");
+            int op = leerOpcion(1, 5);
 
             if (op == 1) {
                 if (cartasElegidas.size() >= 20) {
@@ -110,6 +138,16 @@ public class VistaConsola implements VistaJuego {
                     mostrarMensaje("Se quito: " + removida);
                 } else {
                     mostrarError("El mazo esta vacio.");
+                }
+            } else if (op == 3) {
+                String archivo = leerTexto("Nombre del archivo para guardar el mazo:");
+                controlador.guardarMazo(cartasElegidas, archivo);
+            } else if (op == 4) {
+                String archivo = leerTexto("Nombre del archivo de mazo a cargar:");
+                List<String> cargadas = controlador.cargarMazo(archivo);
+                if (cargadas != null) {
+                    cartasElegidas.clear();
+                    cartasElegidas.addAll(cargadas);
                 }
             } else {
                 if (controlador.esMazoValido(cartasElegidas)) {
@@ -165,10 +203,14 @@ public class VistaConsola implements VistaJuego {
             }
 
             mostrarMenuAcciones();
-            int opcion = leerOpcion(1, 8);
+            int opcion = leerOpcion(1, 9);
 
             switch (opcion) {
                 case 1:
+                    if (controlador.getJugadorActual().getEnergiaDisponible() == null) {
+                        mostrarError("Ya usaste la energia de zona en este turno.");
+                        break;
+                    }
                     PokemonEnJuego destinoEnergia = elegirObjetivo(
                             "Elige un Pokemon propio para adjuntar energia:",
                             controlador.getPokemonEnCampo(controlador.getJugadorActual()),
@@ -179,6 +221,10 @@ public class VistaConsola implements VistaJuego {
                     break;
                 case 2:
                     List<Entrenador> entrenadores = controlador.getEntrenadoresEnMano(controlador.getJugadorActual());
+                    if (entrenadores.isEmpty()) {
+                        mostrarError("No tienes cartas de entrenador en tu mano.");
+                        break;
+                    }
                     Entrenador entrenador = elegirEntrenador(entrenadores);
                     if (entrenador != null) {
                         PokemonEnJuego objetivo = null;
@@ -237,6 +283,7 @@ public class VistaConsola implements VistaJuego {
                                 || controlador.getRegistro().size() > registroAntes;
                         if (huboAvance
                                 && controlador.getGanador() == null
+                                && controlador.getJugadorActual() == jugadorAntes
                                 && controlador.getJugadorQueDebeReemplazar() == null) {
                             controlador.terminarTurno();
                         }
@@ -244,6 +291,10 @@ public class VistaConsola implements VistaJuego {
                     break;
                 case 6:
                     List<PokemonEvolucion> evos = controlador.getEvolucionesEnMano(controlador.getJugadorActual());
+                    if (evos.isEmpty()) {
+                        mostrarError("No tienes cartas de evolucion en tu mano.");
+                        break;
+                    }
                     PokemonEvolucion evo = elegirEvolucion(evos);
                     if (evo != null) {
                         PokemonEnJuego objetivoEvo = elegirObjetivo(
@@ -261,7 +312,23 @@ public class VistaConsola implements VistaJuego {
                     }
                     break;
                 case 8:
+                    Jugador antesPasar = controlador.getJugadorActual();
                     controlador.terminarTurno();
+                    if (controlador.getGanador() == null && controlador.getJugadorActual() != antesPasar) {
+                        mostrarMensaje("Ahora es el turno de " + controlador.getJugadorActual().getNombre() + ".");
+                    }
+                    break;
+                case 9:
+                    String archivo = leerTexto("Nombre del archivo para guardar la partida:");
+                    if (controlador.guardarPartida(archivo)) {
+                        System.out.println("Partida guardada. ¿Que deseas hacer?");
+                        System.out.println("1. Continuar jugando");
+                        System.out.println("2. Salir del juego");
+                        int postGuardado = leerOpcion(1, 2);
+                        if (postGuardado == 2) {
+                            return;
+                        }
+                    }
                     break;
                 default:
                     break;
@@ -310,8 +377,12 @@ public class VistaConsola implements VistaJuego {
 
         List<Carta> mano = actual.getMano();
         System.out.println("Tu mano (" + mano.size() + " cartas):");
-        for (int i = 0; i < mano.size(); i++) {
-            System.out.println((i + 1) + ". " + mano.get(i).getNombre());
+        if (mano.isEmpty()) {
+            System.out.println("  (sin cartas en mano)");
+        } else {
+            for (int i = 0; i < mano.size(); i++) {
+                System.out.println((i + 1) + ". " + mano.get(i).getNombre());
+            }
         }
         System.out.println();
     }
@@ -458,6 +529,7 @@ public class VistaConsola implements VistaJuego {
         System.out.println("6. Evolucionar Pokemon");
         System.out.println("7. Rendirse");
         System.out.println("8. Pasar turno");
+        System.out.println("9. Guardar partida");
     }
 
     private void limpiarPantalla() {

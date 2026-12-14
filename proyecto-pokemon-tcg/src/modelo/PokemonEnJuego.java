@@ -1,13 +1,13 @@
 package modelo;
 
-import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.Map;
 
 public class PokemonEnJuego {
     private Pokemon carta;
     private int psActuales;
-    private final Map<TipoEnergia, Integer> energias;
+    private final EnumMap<TipoEnergia, Integer> energias;
     private int reduccionRetirada;
     private int turnoEntrada;
     private int ultimoTurnoEvolucion;
@@ -21,6 +21,28 @@ public class PokemonEnJuego {
         this.ultimoTurnoEvolucion = 0;
     }
 
+    PokemonEnJuego(
+            Pokemon carta,
+            int psActuales,
+            Map<TipoEnergia, Integer> energiasGuardadas,
+            int reduccionRetirada,
+            int turnoEntrada,
+            int ultimoTurnoEvolucion) {
+        this.carta = carta;
+        this.psActuales = psActuales;
+        this.energias = new EnumMap<>(TipoEnergia.class);
+        if (energiasGuardadas != null) {
+            for (Map.Entry<TipoEnergia, Integer> entry : energiasGuardadas.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null && entry.getValue() > 0) {
+                    this.energias.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        this.reduccionRetirada = reduccionRetirada;
+        this.turnoEntrada = turnoEntrada;
+        this.ultimoTurnoEvolucion = ultimoTurnoEvolucion;
+    }
+
     public Pokemon getCarta() {
         return carta;
     }
@@ -30,14 +52,7 @@ public class PokemonEnJuego {
     }
 
     public Map<TipoEnergia, Integer> getEnergias() {
-        return Collections.unmodifiableMap(new EnumMap<>(energias));
-    }
-
-    public int getCantidadEnergias(TipoEnergia tipo) {
-        if (tipo == null) {
-            return 0;
-        }
-        return energias.getOrDefault(tipo, 0);
+        return new EnumMap<>(energias);
     }
 
     public int getTotalEnergias() {
@@ -46,6 +61,10 @@ public class PokemonEnJuego {
             total += cantidad;
         }
         return total;
+    }
+
+    public int getReduccionRetirada() {
+        return reduccionRetirada;
     }
 
     public int getTurnoEntrada() {
@@ -72,21 +91,20 @@ public class PokemonEnJuego {
     }
 
     public void descartarEnergias(int cantidad) {
-        int restantes = Math.min(Math.max(0, cantidad), getTotalEnergias());
-        for (TipoEnergia tipo : TipoEnergia.values()) {
-            if (restantes == 0) {
-                break;
-            }
-            int actual = energias.getOrDefault(tipo, 0);
-            if (actual > 0) {
-                int quitar = Math.min(actual, restantes);
-                int nuevoConteo = actual - quitar;
-                if (nuevoConteo > 0) {
-                    energias.put(tipo, nuevoConteo);
-                } else {
-                    energias.remove(tipo);
-                }
-                restantes -= quitar;
+        if (cantidad <= 0 || energias.isEmpty()) {
+            return;
+        }
+        int porDescartar = Math.min(cantidad, getTotalEnergias());
+        Iterator<Map.Entry<TipoEnergia, Integer>> it = energias.entrySet().iterator();
+        while (it.hasNext() && porDescartar > 0) {
+            Map.Entry<TipoEnergia, Integer> entry = it.next();
+            int actual = entry.getValue();
+            if (actual <= porDescartar) {
+                porDescartar -= actual;
+                it.remove();
+            } else {
+                entry.setValue(actual - porDescartar);
+                porDescartar = 0;
             }
         }
     }

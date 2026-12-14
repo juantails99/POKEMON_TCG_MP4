@@ -52,7 +52,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
     private final CardLayout cardLayout;
     private final JPanel contenedorPrincipal;
 
-    // Componentes pantalla de inicio
     private JTextField txtJugador1;
     private JComboBox<String> cmbMazo1;
     private JButton btnArmar1;
@@ -66,7 +65,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
     private TipoEnergia zonaPersonalizada2;
     private List<String> nombresPersonalizados2;
 
-    // Componentes pantalla de pelea
     private JLayeredPane lienzo;
     private int anchoPantalla;
     private int altoPantalla;
@@ -93,7 +91,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
     private JButton activoRival, banco1Rival, banco2Rival;
     private JPanel pnlEstadoActivoRival, pnlEstadoBanco1Rival, pnlEstadoBanco2Rival;
 
-    private JButton btnTerminarTurno, btnAdjuntarEnergia, btnRendirse;
+    private JButton btnTerminarTurno, btnAdjuntarEnergia, btnRendirse, btnGuardarPartida;
 
     private JPanel panelOpcionesActivo;
     private JButton btnAtacar, btnRetirar, btnEvolucionar;
@@ -122,7 +120,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
         setTitle("Pokémon TCG");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(520, 290);
+        setSize(540, 300);
         setLocationRelativeTo(null);
 
         contenedorPrincipal.add(crearPanelInicio(), PANTALLA_INICIO);
@@ -177,7 +175,15 @@ public class VistaGUI extends JFrame implements VistaJuego {
         panelMazo2.add(btnArmar2, BorderLayout.EAST);
         panel.add(panelMazo2);
 
-        panel.add(new JLabel());
+        JButton btnCargarPartida = new JButton("Cargar Partida");
+        btnCargarPartida.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                cargarPartidaDesdeInicio();
+            }
+        });
+        panel.add(btnCargarPartida);
+
         JButton btnIniciar = new JButton("Iniciar Partida");
         btnIniciar.addActionListener(new ActionListener() {
             @Override
@@ -188,6 +194,65 @@ public class VistaGUI extends JFrame implements VistaJuego {
         panel.add(btnIniciar);
 
         return panel;
+    }
+
+    private void cargarPartidaDesdeInicio() {
+        List<String> guardadas = controlador.getPartidasGuardadas();
+        String archivo;
+
+        if (!guardadas.isEmpty()) {
+            JComboBox<String> combo = new JComboBox<>(guardadas.toArray(new String[0]));
+            combo.setEditable(true);
+            int resp = JOptionPane.showConfirmDialog(
+                    this,
+                    new Object[] { "Selecciona una partida guardada (o escribe un nombre):", combo },
+                    "Cargar Partida",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+            if (resp != JOptionPane.OK_OPTION) {
+                return;
+            }
+            Object sel = combo.getEditor().getItem();
+            archivo = (sel != null) ? sel.toString().trim() : "";
+        } else {
+            archivo = pedirNombreArchivo(this, "No se encontraron partidas guardadas. Escribe el nombre del archivo:");
+            if (archivo == null) {
+                return;
+            }
+        }
+
+        if (archivo.isEmpty()) {
+            mostrarError("Debes elegir o escribir el nombre del archivo.");
+            return;
+        }
+
+        inicializarPantallaPeleaSiHaceFalta();
+        if (controlador.cargarPartida(archivo)) {
+            setTitle("Batalla Pokémon TCG");
+            setExtendedState(JFrame.MAXIMIZED_BOTH);
+            setResizable(true);
+            cardLayout.show(contenedorPrincipal, PANTALLA_PELEA);
+            actualizar();
+        }
+    }
+
+    private String pedirNombreArchivo(java.awt.Component padre, String mensaje) {
+        JTextField campo = new JTextField();
+        int resp = JOptionPane.showConfirmDialog(
+                padre,
+                new Object[] { mensaje, campo },
+                "Archivo",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        if (resp != JOptionPane.OK_OPTION) {
+            return null;
+        }
+        String texto = campo.getText().trim();
+        if (texto.isEmpty()) {
+            mostrarError("Debes escribir el nombre del archivo.");
+            return null;
+        }
+        return texto;
     }
 
     private void abrirCreadorMazo(final int numJugador) {
@@ -343,8 +408,43 @@ public class VistaGUI extends JFrame implements VistaJuego {
         dialogo.add(panelListas, BorderLayout.CENTER);
 
         JPanel panelSur = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
+        JButton btnCargarMazo = new JButton("Cargar mazo");
+        JButton btnGuardarMazo = new JButton("Guardar mazo");
         JButton btnCancelar = new JButton("Cancelar");
-        JButton btnGuardar = new JButton("Guardar Mazo");
+        JButton btnGuardar = new JButton("Usar Mazo");
+
+        btnCargarMazo.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                String archivo = pedirNombreArchivo(dialogo, "Nombre del archivo de mazo a cargar:");
+                if (archivo == null) {
+                    return;
+                }
+                List<String> cargadas = controlador.cargarMazo(archivo);
+                if (cargadas != null) {
+                    modeloElegidas.clear();
+                    for (String c : cargadas) {
+                        modeloElegidas.addElement(c);
+                    }
+                    actualizarContador.run();
+                }
+            }
+        });
+
+        btnGuardarMazo.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                List<String> nombres = new ArrayList<>();
+                for (int i = 0; i < modeloElegidas.size(); i++) {
+                    nombres.add(modeloElegidas.getElementAt(i));
+                }
+                String archivo = pedirNombreArchivo(dialogo, "Nombre del archivo para guardar el mazo:");
+                if (archivo == null) {
+                    return;
+                }
+                controlador.guardarMazo(nombres, archivo);
+            }
+        });
 
         btnCancelar.addActionListener(new ActionListener() {
             @Override
@@ -384,6 +484,8 @@ public class VistaGUI extends JFrame implements VistaJuego {
             }
         });
 
+        panelSur.add(btnCargarMazo);
+        panelSur.add(btnGuardarMazo);
         panelSur.add(btnCancelar);
         panelSur.add(btnGuardar);
         dialogo.add(panelSur, BorderLayout.SOUTH);
@@ -456,17 +558,24 @@ public class VistaGUI extends JFrame implements VistaJuego {
         lienzo.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                panelOpcionesActivo.setVisible(false);
-                panelZoomCarta.setVisible(false);
-                if (esperandoObjetivoEnergia) {
-                    esperandoObjetivoEnergia = false;
-                    actualizarResaltadoEnergia();
-                    actualizarIconoEnergiaDisponible(controlador.getJugadorActual());
-                }
+                limpiarPanelesEmergentes();
+                actualizarResaltadoEnergia();
+                actualizarIconoEnergiaDisponible(controlador.getJugadorActual());
             }
         });
 
         contenedorPrincipal.add(lienzo, PANTALLA_PELEA);
+    }
+
+    private void limpiarPanelesEmergentes() {
+        if (panelOpcionesActivo != null) {
+            panelOpcionesActivo.setVisible(false);
+        }
+        if (panelZoomCarta != null) {
+            panelZoomCarta.setVisible(false);
+            cartaZoomSeleccionada = null;
+        }
+        esperandoObjetivoEnergia = false;
     }
 
     private void cargarMiniIconosEnergia() {
@@ -634,6 +743,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
                     return;
                 }
                 panelZoomCarta.setVisible(false);
+                cartaZoomSeleccionada = null;
                 actualizarEstadoBotones();
                 panelOpcionesActivo.setVisible(!panelOpcionesActivo.isVisible());
                 lienzo.moveToFront(panelOpcionesActivo);
@@ -761,11 +871,15 @@ public class VistaGUI extends JFrame implements VistaJuego {
         btnRendirse = Estilo.crearBotonAccion("Rendirse");
         btnRendirse.setBackground(Color.decode("#EF9A9A"));
         btnRendirse.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnRendirse.setBounds(btnX, 72, btnW, 46);
+        btnRendirse.setBounds(btnX, 64, btnW, 40);
+
+        btnGuardarPartida = Estilo.crearBotonAccion("Guardar Partida");
+        btnGuardarPartida.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnGuardarPartida.setBounds(btnX, 110, btnW, 40);
 
         btnTerminarTurno = Estilo.crearBotonAccion("Terminar Turno");
         btnTerminarTurno.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnTerminarTurno.setBounds(btnX, 128, btnW, 46);
+        btnTerminarTurno.setBounds(btnX, 156, btnW, 40);
 
         btnAdjuntarEnergia = Estilo.crearBotonAccion("Adjuntar Energía");
         btnAdjuntarEnergia.setBackground(Estilo.CARTA_ALIADA);
@@ -778,6 +892,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
             public void actionPerformed(ActionEvent e) {
                 panelOpcionesActivo.setVisible(false);
                 panelZoomCarta.setVisible(false);
+                cartaZoomSeleccionada = null;
 
                 Jugador actual = controlador.getJugadorActual();
                 if (actual.getEnergiaDisponible() == null) {
@@ -801,6 +916,31 @@ public class VistaGUI extends JFrame implements VistaJuego {
             }
         });
 
+        btnGuardarPartida.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                String archivo = pedirNombreArchivo(VistaGUI.this, "Nombre del archivo para guardar la partida:");
+                if (archivo == null) {
+                    return;
+                }
+                if (controlador.guardarPartida(archivo)) {
+                    String[] opciones = { "Continuar jugando", "Salir del juego" };
+                    int resp = JOptionPane.showOptionDialog(
+                            VistaGUI.this,
+                            "La partida se guardó correctamente. ¿Deseas continuar jugando o salir del juego?",
+                            "Partida guardada",
+                            JOptionPane.DEFAULT_OPTION,
+                            JOptionPane.QUESTION_MESSAGE,
+                            null,
+                            opciones,
+                            opciones[0]);
+                    if (resp == 1) {
+                        System.exit(0);
+                    }
+                }
+            }
+        });
+
         btnTerminarTurno.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -809,6 +949,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
         });
 
         lienzo.add(btnRendirse, JLayeredPane.DEFAULT_LAYER);
+        lienzo.add(btnGuardarPartida, JLayeredPane.DEFAULT_LAYER);
         lienzo.add(btnTerminarTurno, JLayeredPane.DEFAULT_LAYER);
         lienzo.add(btnAdjuntarEnergia, JLayeredPane.DEFAULT_LAYER);
     }
@@ -887,6 +1028,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
     private void destellarImpactoRival() {
+        if (activoRival == null) {
+            return;
+        }
         activoRival.setBorder(BorderFactory.createLineBorder(Color.RED, 5));
         Timer timer = new Timer(320, new ActionListener() {
             @Override
@@ -956,7 +1100,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
         int zoomX = bordeDerechoBanca + margen;
         zoomW = anchoPantalla - zoomX - 20;
         zoomH = Math.max(300, (int) (altoPantalla * 0.39));
-        int zoomY = 182;
+        int zoomY = 205;
 
         panelZoomCarta = new JPanel();
         panelZoomCarta.setLayout(null);
@@ -997,6 +1141,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
             public void actionPerformed(ActionEvent e) {
                 panelZoomCarta.setVisible(false);
                 accionJugarCartaDeMano();
+                cartaZoomSeleccionada = null;
             }
         });
 
@@ -1007,6 +1152,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
             @Override
             public void actionPerformed(ActionEvent e) {
                 panelZoomCarta.setVisible(false);
+                cartaZoomSeleccionada = null;
             }
         });
 
@@ -1225,15 +1371,16 @@ public class VistaGUI extends JFrame implements VistaJuego {
                     || controlador.getRegistro().size() > registroAntes;
             if (huboAvance) {
                 destellarImpactoRival();
-                pasarTurnoConAviso();
+                if (controlador.getJugadorActual() == jugadorAntes
+                        && controlador.getJugadorQueDebeReemplazar() == null) {
+                    pasarTurnoConAviso();
+                }
             }
         }
     }
 
     private void pasarTurnoConAviso() {
-        panelOpcionesActivo.setVisible(false);
-        panelZoomCarta.setVisible(false);
-        esperandoObjetivoEnergia = false;
+        limpiarPanelesEmergentes();
         actualizarResaltadoEnergia();
 
         Jugador jugadorAntes = controlador.getJugadorActual();
@@ -1302,6 +1449,8 @@ public class VistaGUI extends JFrame implements VistaJuego {
             return;
         }
 
+        limpiarPanelesEmergentes();
+
         Jugador actual = controlador.getJugadorActual();
         Jugador rival = controlador.getRival();
 
@@ -1313,6 +1462,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
         String estadoEnergia = (actual.getEnergiaDisponible() != null) ? " (Disponible)" : " (Usada)";
         String zonaTexto = actual.getTipoZona() + estadoEnergia;
 
+        lblInfoIzquierda.setBorder(BorderFactory.createLineBorder(Color.decode("#00E676"), 2));
         lblInfoIzquierda.setText(
                 "Turno " + controlador.getTurno() + "  |  " + actual.getNombre() + "  |  Zona: " + zonaTexto);
         lblInfoDerecha.setText(
@@ -1409,10 +1559,13 @@ public class VistaGUI extends JFrame implements VistaJuego {
         if (p == null) {
             boton.setIcon(null);
             boton.setText("<html><center>" + textoVacio + "<br><small>(Vacío)</small></center></html>");
+            boton.setToolTipText(textoVacio + " vacío");
+            panelAbajo.removeAll();
             panelAbajo.setVisible(false);
             return;
         }
         Pokemon carta = p.getCarta();
+        boton.setToolTipText(carta.getNombre() + " — PS: " + p.getPsActuales() + "/" + carta.getPsMaximos());
         ImageIcon icono = Estilo.cargarIcono(carta.getRutaImagen(), cardW - 4, cardH - 4);
         if (icono != null) {
             boton.setIcon(icono);
