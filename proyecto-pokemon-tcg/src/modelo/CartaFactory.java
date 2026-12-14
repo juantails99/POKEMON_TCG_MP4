@@ -6,7 +6,10 @@ import java.util.List;
 public class CartaFactory {
 
     public static Carta crearCarta(String nombre) {
-        switch (nombre.toLowerCase()) {
+        if (nombre == null) {
+            return null;
+        }
+        switch (nombre.trim().toLowerCase()) {
             case "pikachu":
                 PokemonBasico p = new PokemonBasico("Pikachu", TipoEnergia.Electrico, 60, 1);
                 p.agregarAtaque(new Ataque("Mordisco", TipoEnergia.Electrico, (byte) 1, (short) 20));
@@ -105,6 +108,7 @@ public class CartaFactory {
                 return g;
 
             case "investigacion del profesor":
+            case "investigación del profesor":
                 Entrenador inv = new Entrenador(
                         "Investigación del Profesor",
                         true,
@@ -123,6 +127,7 @@ public class CartaFactory {
                 return inv;
 
             case "pocion":
+            case "poción":
                 Entrenador poc = new Entrenador(
                         "Poción",
                         false,
@@ -187,6 +192,8 @@ public class CartaFactory {
                 return turbo;
 
             case "pokeball":
+            case "poké ball":
+            case "poke ball":
                 Entrenador ball = new Entrenador(
                         "Poké Ball",
                         false,
@@ -276,9 +283,9 @@ public class CartaFactory {
                 "Blastoise",
                 "Wigglytuff",
                 "Gyarados",
-                "Investigacion del Profesor",
-                "Pocion",
-                "Pokeball",
+                "Investigación del Profesor",
+                "Poción",
+                "Poké Ball",
                 "Turbo Velocidad",
                 "Misty"
         );
@@ -297,8 +304,8 @@ public class CartaFactory {
                 "Charmander", "Charmander", "Charmeleon", "Charmeleon",
                 "Charizard", "Charizard", "Moltres EX", "Moltres EX",
                 "Jigglypuff", "Jigglypuff", "Wigglytuff", "Snorlax", "Snorlax",
-                "Investigacion del Profesor", "Investigacion del Profesor",
-                "Pocion", "Pocion", "Pokeball", "Pokeball",
+                "Investigación del Profesor", "Investigación del Profesor",
+                "Poción", "Poción", "Poké Ball", "Poké Ball",
                 "Turbo Velocidad"));
     }
 
@@ -307,9 +314,9 @@ public class CartaFactory {
                 "Squirtle", "Squirtle", "Wartortle", "Wartortle",
                 "Blastoise", "Blastoise", "Magikarp", "Magikarp", "Gyarados",
                 "Articuno EX", "Articuno EX", "Snorlax",
-                "Misty", "Misty", "Pokeball", "Pokeball",
-                "Investigacion del Profesor", "Investigacion del Profesor",
-                "Pocion", "Turbo Velocidad"));
+                "Misty", "Misty", "Poké Ball", "Poké Ball",
+                "Investigación del Profesor", "Investigación del Profesor",
+                "Poción", "Turbo Velocidad"));
     }
 
     public static Mazo mazoElectrico() {
@@ -317,8 +324,8 @@ public class CartaFactory {
                 "Pikachu", "Pikachu", "Raichu", "Raichu",
                 "Zapdos EX", "Zapdos EX", "Jigglypuff", "Jigglypuff",
                 "Wigglytuff", "Wigglytuff", "Snorlax", "Snorlax",
-                "Investigacion del Profesor", "Investigacion del Profesor",
-                "Pocion", "Pocion", "Pokeball", "Pokeball",
+                "Investigación del Profesor", "Investigación del Profesor",
+                "Poción", "Poción", "Poké Ball", "Poké Ball",
                 "Turbo Velocidad", "Turbo Velocidad"));
     }
 
@@ -328,8 +335,8 @@ public class CartaFactory {
                 "Jigglypuff", "Jigglypuff", "Wigglytuff", "Wigglytuff",
                 "Snorlax", "Snorlax",
                 "Zapdos EX", "Zapdos EX", "Moltres EX", "Moltres EX",
-                "Investigacion del Profesor", "Investigacion del Profesor",
-                "Pocion", "Pocion", "Pokeball", "Pokeball",
+                "Investigación del Profesor", "Investigación del Profesor",
+                "Poción", "Poción", "Poké Ball", "Poké Ball",
                 "Turbo Velocidad", "Turbo Velocidad"));
     }
 

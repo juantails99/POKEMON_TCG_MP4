@@ -3,13 +3,14 @@ package controlador;
 import java.util.ArrayList;
 import java.util.List;
 import modelo.*;
-import modelo.excepciones.AccionNoPermitidaException;
+import modelo.excepciones.ArchivoCorruptoException;
 import modelo.excepciones.MazoInvalidoException;
 import vista.VistaJuego;
 
 public class ControladorPartida {
 
     private final VistaJuego vista;
+    private final GestorGuardado gestorGuardado;
     private Partida partida;
     private boolean ganadorAnunciado;
 
@@ -18,6 +19,7 @@ public class ControladorPartida {
             throw new IllegalArgumentException("La vista no puede ser nula.");
         }
         this.vista = vista;
+        this.gestorGuardado = new GestorGuardado();
         this.ganadorAnunciado = false;
     }
 
@@ -170,102 +172,113 @@ public class ControladorPartida {
         return CartaFactory.crearMazo(nombresCartas);
     }
 
+    public boolean guardarMazo(List<String> nombresCartas, String nombreArchivo) {
+        try {
+            Mazo mazo = CartaFactory.crearMazo(nombresCartas);
+            mazo.validar();
+            gestorGuardado.guardarMazo(mazo, nombreArchivo);
+            vista.mostrarMensaje("Mazo guardado correctamente en " + nombreArchivo + ".");
+            return true;
+        } catch (MazoInvalidoException | ArchivoCorruptoException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean guardarPartida(String nombreArchivo) {
+        try {
+            gestorGuardado.guardarPartida(obtenerPartida(), nombreArchivo);
+            vista.mostrarMensaje("Partida guardada correctamente en " + nombreArchivo + ".");
+            return true;
+        } catch (ArchivoCorruptoException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+    }
+    public boolean cargarPartida(String nombreArchivo) {
+        try {
+            this.partida = gestorGuardado.cargarPartida(nombreArchivo);
+            this.ganadorAnunciado = this.partida.getGanador() != null;
+            vista.actualizar();
+            if (this.ganadorAnunciado) {
+                vista.anunciarGanador();
+            }
+            return true;
+        } catch (ArchivoCorruptoException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+    }
+
     public String colocarActivoInicial(Jugador jugador, Pokemon pokemon) {
         String error = obtenerPartida().colocarActivoInicial(jugador, pokemon);
-        if (error != null && !error.trim().isEmpty()) {
-            vista.mostrarError(error);
-        }
-        finalizarActualizacion();
+        finalizarAccion(error);
         return error;
     }
 
     public void iniciarPrimerTurno() {
         obtenerPartida().iniciarPrimerTurno();
-        finalizarActualizacion();
+        finalizarAccion(null);
     }
 
-    public void adjuntarEnergia(PokemonEnJuego destino) {
-        try {
-            obtenerPartida().adjuntarEnergia(destino);
-        } catch (AccionNoPermitidaException e) {
-            vista.mostrarError(e.getMessage());
-        }
-        finalizarActualizacion();
+    public String adjuntarEnergia(PokemonEnJuego destino) {
+        String error = obtenerPartida().adjuntarEnergia(destino);
+        finalizarAccion(error);
+        return error;
     }
 
-    public void colocarEnBanco(Pokemon pokemon) {
-        try {
-            obtenerPartida().colocarEnBanco(pokemon);
-        } catch (AccionNoPermitidaException e) {
-            vista.mostrarError(e.getMessage());
-        }
-        finalizarActualizacion();
+    public String colocarEnBanco(Pokemon pokemon) {
+        String error = obtenerPartida().colocarEnBanco(pokemon);
+        finalizarAccion(error);
+        return error;
     }
 
-    public void evolucionar(PokemonEvolucion evolucion, PokemonEnJuego objetivo) {
-        try {
-            obtenerPartida().evolucionar(evolucion, objetivo);
-        } catch (AccionNoPermitidaException e) {
-            vista.mostrarError(e.getMessage());
-        }
-        finalizarActualizacion();
+    public String evolucionar(PokemonEvolucion evolucion, PokemonEnJuego objetivo) {
+        String error = obtenerPartida().evolucionar(evolucion, objetivo);
+        finalizarAccion(error);
+        return error;
     }
 
-    public void jugarEntrenador(Entrenador entrenador, PokemonEnJuego objetivo) {
-        try {
-            obtenerPartida().jugarEntrenador(entrenador, objetivo);
-        } catch (AccionNoPermitidaException e) {
-            vista.mostrarError(e.getMessage());
-        }
-        finalizarActualizacion();
+    public String jugarEntrenador(Entrenador entrenador, PokemonEnJuego objetivo) {
+        String error = obtenerPartida().jugarEntrenador(entrenador, objetivo);
+        finalizarAccion(error);
+        return error;
     }
 
-    public void atacar(Ataque ataque) {
-        try {
-            obtenerPartida().atacar(ataque);
-        } catch (AccionNoPermitidaException e) {
-            vista.mostrarError(e.getMessage());
-        }
-        finalizarActualizacion();
+    public String atacar(Ataque ataque) {
+        String error = obtenerPartida().atacar(ataque);
+        finalizarAccion(error);
+        return error;
     }
 
-    public void terminarTurno() {
-        try {
-            obtenerPartida().terminarTurno();
-        } catch (AccionNoPermitidaException e) {
-            vista.mostrarError(e.getMessage());
-        }
-        finalizarActualizacion();
+    public String terminarTurno() {
+        String error = obtenerPartida().terminarTurno();
+        finalizarAccion(error);
+        return error;
     }
 
     public String rendirse() {
         String error = obtenerPartida().rendirse();
-        if (error != null && !error.trim().isEmpty()) {
-            vista.mostrarError(error);
-        }
-        finalizarActualizacion();
+        finalizarAccion(error);
         return error;
     }
 
-    public void reemplazarActivo(int indiceBanco) {
-        try {
-            obtenerPartida().reemplazarActivo(indiceBanco);
-        } catch (AccionNoPermitidaException e) {
-            vista.mostrarError(e.getMessage());
-        }
-        finalizarActualizacion();
+    public String reemplazarActivo(int indiceBanco) {
+        String error = obtenerPartida().reemplazarActivo(indiceBanco);
+        finalizarAccion(error);
+        return error;
     }
 
-    public void retirar(int indiceBanco) {
-        try {
-            obtenerPartida().retirar(indiceBanco);
-        } catch (AccionNoPermitidaException e) {
-            vista.mostrarError(e.getMessage());
-        }
-        finalizarActualizacion();
+    public String retirar(int indiceBanco) {
+        String error = obtenerPartida().retirar(indiceBanco);
+        finalizarAccion(error);
+        return error;
     }
 
-    private void finalizarActualizacion() {
+    private void finalizarAccion(String error) {
+        if (error != null && !error.trim().isEmpty()) {
+            vista.mostrarError(error);
+        }
         vista.actualizar();
         if (!ganadorAnunciado && partida != null && partida.getGanador() != null) {
             ganadorAnunciado = true;
@@ -291,5 +304,22 @@ public class ControladorPartida {
             throw new IllegalStateException("La partida todavía no ha sido iniciada.");
         }
         return partida;
+    }
+    public List<String> getPartidasGuardadas() {
+        return gestorGuardado.listarPartidasGuardadas();
+    }
+    public List<String> cargarMazo(String nombreArchivo) {
+        try {
+            Mazo mazo = gestorGuardado.cargarMazo(nombreArchivo);
+            List<String> nombres = new ArrayList<>();
+            for (Carta c : mazo.getCartasEnOrden()) {
+                nombres.add(c.getNombre());
+            }
+            vista.mostrarMensaje("Mazo cargado correctamente desde " + nombreArchivo + ".");
+            return nombres;
+        } catch (ArchivoCorruptoException e) {
+            vista.mostrarError(e.getMessage());
+            return null;
+        }
     }
 }
