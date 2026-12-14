@@ -2,19 +2,9 @@ package controlador;
 
 import java.util.ArrayList;
 import java.util.List;
-import modelo.Ataque;
-import modelo.Campo;
-import modelo.Carta;
-import modelo.CartaFactory;
-import modelo.Entrenador;
-import modelo.Jugador;
-import modelo.Mazo;
-import modelo.Partida;
-import modelo.Pokemon;
-import modelo.PokemonEnJuego;
-import modelo.PokemonEvolucion;
-import modelo.TipoEnergia;
+import modelo.*;
 import vista.VistaJuego;
+import modelo.excepciones.MazoInvalidoException;    
 
 public class ControladorPartida {
 
@@ -47,13 +37,15 @@ public class ControladorPartida {
         if (jugador1 == null || jugador2 == null) {
             return "Selecciona un mazo válido para ambos jugadores.";
         }
-        if (!jugador1.getMazo().esValido()) {
-            return "El mazo de " + nombre1.trim()
-                    + " no es válido (20 cartas, máximo 2 copias y mínimo 6 básicos).";
+        try {
+            jugador1.getMazo().validar();
+        } catch (MazoInvalidoException e) {
+            return "El mazo de " + nombre1.trim() + " no es válido: " + e.getMessage();
         }
-        if (!jugador2.getMazo().esValido()) {
-            return "El mazo de " + nombre2.trim()
-                    + " no es válido (20 cartas, máximo 2 copias y mínimo 6 básicos).";
+        try {
+            jugador2.getMazo().validar();
+        } catch (MazoInvalidoException e) {
+            return "El mazo de " + nombre2.trim() + " no es válido: " + e.getMessage();
         }
 
         this.partida = new Partida(jugador1, jugador2);
@@ -165,7 +157,12 @@ public class ControladorPartida {
     }
 
     public boolean esMazoValido(List<String> nombresCartas) {
-        return CartaFactory.crearMazo(nombresCartas).esValido();
+        try {
+            CartaFactory.crearMazo(nombresCartas).validar();
+            return true;
+        } catch (MazoInvalidoException e) {
+            return false;
+        }
     }
 
     public Mazo construirMazo(List<String> nombresCartas) {

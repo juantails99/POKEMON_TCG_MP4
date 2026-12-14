@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import modelo.excepciones.MazoInvalidoException;
+
 public class Mazo {
     private List<Carta> mazo;
 
@@ -45,9 +47,9 @@ public class Mazo {
         mazo.addAll(cartas);
     }
 
-    public boolean esValido() {
+    public void validar() throws MazoInvalidoException {
         if (mazo.size() != 20) {
-            return false;
+            throw new MazoInvalidoException("te faltan o te sobran cartas wachin");
         }
 
         int basicos = 0;
@@ -59,13 +61,15 @@ public class Mazo {
                 }
             }
             if (copias > 2) {
-                return false;
+                throw new MazoInvalidoException("OE! recuerde que no se pueden tener mas de 2 copias de la misma carta");
             }
             if (mazo.get(i) instanceof Pokemon && ((Pokemon) mazo.get(i)).esBasico()) {
                 basicos++;
             }
+            if (basicos < 6) {
+                throw new MazoInvalidoException("El mazo debe contener al menos 6 pokemones basicos");
+            }
         }
-        return basicos >= 6;
     }
 
     public boolean estaVacio() {

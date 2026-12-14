@@ -40,15 +40,7 @@ import javax.swing.SwingConstants;
 import javax.swing.Timer;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
-import modelo.Ataque;
-import modelo.Campo;
-import modelo.Carta;
-import modelo.Entrenador;
-import modelo.Jugador;
-import modelo.Pokemon;
-import modelo.PokemonEnJuego;
-import modelo.PokemonEvolucion;
-import modelo.TipoEnergia;
+import modelo.*;
 
 public class VistaGUI extends JFrame implements VistaJuego {
 
