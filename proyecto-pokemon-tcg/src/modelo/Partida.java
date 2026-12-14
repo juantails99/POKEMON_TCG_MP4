@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Random;
+import modelo.excepciones.AccionNoPermitidaException;
 
 public class Partida {
     public static final int PUNTOS_PARA_GANAR = 3;
@@ -117,6 +118,16 @@ public class Partida {
         registro.addLast(evento);
     }
 
+    private void validarPartidaEnCurso(boolean exigirSinReemplazo) throws AccionNoPermitidaException {
+        if (ganador != null) {
+            throw new AccionNoPermitidaException("La partida ya terminó.");
+        }
+        if (exigirSinReemplazo && getJugadorQueDebeReemplazar() != null) {
+            throw new AccionNoPermitidaException(
+                    "Primero se debe elegir un Pokémon activo de reemplazo.");
+        }
+    }
+
     public void prepararInicial() {
         indicePrimerJugador = random.nextInt(2);
         indiceJugadorActivo = indicePrimerJugador;
@@ -134,21 +145,17 @@ public class Partida {
         }
     }
 
-    public String colocarActivoInicial(Jugador jugador, Pokemon pokemon) {
+    public void colocarActivoInicial(Jugador jugador, Pokemon pokemon) throws AccionNoPermitidaException {
         if (jugador == null || pokemon == null) {
-            return "Debes elegir un Pokémon básico.";
+            throw new AccionNoPermitidaException("Debes elegir un Pokémon básico.");
         }
-        int turnoPropio;
-        if (jugador == jugadores[0]) {
-            turnoPropio = turnosJugador[0];
-        } else {
-            turnoPropio = turnosJugador[1];
-        }
+        int turnoPropio = (jugador == jugadores[0]) ? turnosJugador[0] : turnosJugador[1];
         if (!jugador.colocarActivoDesdeMano(pokemon, turnoPropio)) {
-            return "No puedes colocar " + pokemon.getNombre() + " como Pokémon activo.";
+            throw new AccionNoPermitidaException(
+                    "No puedes colocar " + pokemon.getNombre() + " como Pokémon activo.");
         }
-        registrar(jugador.getNombre() + " colocó a " + pokemon.getNombre() + " como Pokémon activo inicial.");
-        return null;
+        registrar(jugador.getNombre() + " colocó a " + pokemon.getNombre()
+                + " como Pokémon activo inicial.");
     }
 
     public void iniciarPrimerTurno() {
@@ -164,144 +171,93 @@ public class Partida {
         }
     }
 
-    public String adjuntarEnergia(PokemonEnJuego destino) {
-        if (ganador != null) {
-            return "La partida ya terminó.";
-        }
-        if (getJugadorQueDebeReemplazar() != null) {
-            return "Primero se debe elegir un Pokémon activo de reemplazo.";
-        }
+    public void adjuntarEnergia(PokemonEnJuego destino) throws AccionNoPermitidaException {
+        validarPartidaEnCurso(true);
         Jugador actual = getJugadorActual();
         TipoEnergia energia = actual.getEnergiaDisponible();
-        String error = actual.adjuntarEnergiaDeZona(destino);
-        if (error != null) {
-            return error;
-        }
-        registrar(actual.getNombre() + " adjuntó energía " + energia + " a " + destino.getCarta().getNombre() + ".");
-        return null;
+        actual.adjuntarEnergiaDeZona(destino);
+        registrar(actual.getNombre() + " adjuntó energía " + energia + " a "
+                + destino.getCarta().getNombre() + ".");
     }
 
-    public String jugarEntrenador(Entrenador carta, PokemonEnJuego objetivo) {
-        if (ganador != null) {
-            return "La partida ya terminó.";
-        }
-        if (getJugadorQueDebeReemplazar() != null) {
-            return "Primero se debe elegir un Pokémon activo de reemplazo.";
-        }
+    public void jugarEntrenador(Entrenador carta, PokemonEnJuego objetivo)
+            throws AccionNoPermitidaException {
+        validarPartidaEnCurso(true);
         if (carta == null) {
-            return "Debes elegir una carta de entrenador.";
+            throw new AccionNoPermitidaException("Debes elegir una carta de entrenador.");
         }
         Jugador actual = getJugadorActual();
         Jugador rival = getRival();
 
         List<PokemonEnJuego> objetivos = carta.objetivosPosibles(actual);
         if (!objetivos.isEmpty() && objetivo == null) {
-            return "Debes elegir un Pokémon objetivo para " + carta.getNombre() + ".";
+            throw new AccionNoPermitidaException(
+                    "Debes elegir un Pokémon objetivo para " + carta.getNombre() + ".");
         }
 
-        String error = actual.jugarEntrenador(carta, rival, objetivo);
-        if (error != null) {
-            return error;
-        }
+        actual.jugarEntrenador(carta, rival, objetivo);
 
-        registrar(actual.getNombre() + " jugó " + carta.getNombre() + ":\n" + carta.obtenerInformacion());
+        registrar(actual.getNombre() + " jugó " + carta.getNombre() + ":\n"
+                + carta.obtenerInformacion());
         if (objetivo != null) {
             registrar("Objetivo: " + objetivo.getCarta().getNombre());
         }
         verificarVictoria();
-        return null;
     }
 
-    public String colocarEnBanco(Pokemon carta) {
-        if (ganador != null) {
-            return "La partida ya terminó.";
-        }
-        if (getJugadorQueDebeReemplazar() != null) {
-            return "Primero se debe elegir un Pokémon activo de reemplazo.";
-        }
+    public void colocarEnBanco(Pokemon carta) throws AccionNoPermitidaException {
+        validarPartidaEnCurso(true);
         Jugador actual = getJugadorActual();
-        String error = actual.colocarEnBanco(carta, turnosJugador[indiceJugadorActivo]);
-        if (error != null) {
-            return error;
-        }
+        actual.colocarEnBanco(carta, turnosJugador[indiceJugadorActivo]);
         registrar(actual.getNombre() + " colocó en el banco a " + carta.getNombre() + ".");
-        return null;
     }
 
-    public String retirar(int indiceBanco) {
-        if (ganador != null) {
-            return "La partida ya terminó.";
-        }
-        if (getJugadorQueDebeReemplazar() != null) {
-            return "Primero se debe elegir un Pokémon activo de reemplazo.";
-        }
+    public void retirar(int indiceBanco) throws AccionNoPermitidaException {
+        validarPartidaEnCurso(true);
         Jugador actual = getJugadorActual();
         PokemonEnJuego activoAnterior = actual.getCampo().getActivo();
-        String nombreRetirado = "";
-        if (activoAnterior != null) {
-            nombreRetirado = activoAnterior.getCarta().getNombre();
-        }
+        String nombreRetirado = activoAnterior != null ? activoAnterior.getCarta().getNombre() : "";
 
-        String error = actual.retirarActivo(indiceBanco);
-        if (error != null) {
-            return error;
-        }
+        actual.retirarActivo(indiceBanco);
         registrar(actual.getNombre() + " retiró a " + nombreRetirado + ". Ahora "
                 + actual.getCampo().getActivo().getCarta().getNombre() + " es el Pokémon activo.");
-        return null;
     }
 
-    public String evolucionar(PokemonEvolucion carta, PokemonEnJuego objetivo) {
-        if (ganador != null) {
-            return "La partida ya terminó.";
-        }
-        if (getJugadorQueDebeReemplazar() != null) {
-            return "Primero se debe elegir un Pokémon activo de reemplazo.";
-        }
+    public void evolucionar(PokemonEvolucion carta, PokemonEnJuego objetivo)
+            throws AccionNoPermitidaException {
+        validarPartidaEnCurso(true);
         if (carta == null || objetivo == null) {
-            return "Debes elegir una carta de evolución y un Pokémon objetivo.";
+            throw new AccionNoPermitidaException(
+                    "Debes elegir una carta de evolución y un Pokémon objetivo.");
         }
         if (turnosJugador[indiceJugadorActivo] <= 1) {
-            return "No puedes evolucionar en tu primer turno.";
+            throw new AccionNoPermitidaException("No puedes evolucionar en tu primer turno.");
         }
         Jugador actual = getJugadorActual();
         String nombreAntes = objetivo.getCarta().getNombre();
 
-        String error = actual.evolucionar(carta, objetivo, turnosJugador[indiceJugadorActivo]);
-        if (error != null) {
-            return error;
-        }
-        registrar(actual.getNombre() + " evolucionó a " + nombreAntes + " en " + carta.getNombre() + ".");
-        return null;
+        actual.evolucionar(carta, objetivo, turnosJugador[indiceJugadorActivo]);
+        registrar(actual.getNombre() + " evolucionó a " + nombreAntes + " en "
+                + carta.getNombre() + ".");
     }
 
-    public String atacar(Ataque ataque) {
-        if (ganador != null) {
-            return "La partida ya terminó.";
-        }
-        if (getJugadorQueDebeReemplazar() != null) {
-            return "Primero se debe elegir un Pokémon activo de reemplazo.";
-        }
+    public void atacar(Ataque ataque) throws AccionNoPermitidaException {
+        validarPartidaEnCurso(true);
         if (turno == 1) {
-            return "Nadie puede atacar en el turno 1.";
+            throw new AccionNoPermitidaException("Nadie puede atacar en el turno 1.");
         }
         Jugador actual = getJugadorActual();
         Jugador rival = getRival();
         PokemonEnJuego atacante = actual.getCampo().getActivo();
         PokemonEnJuego defensor = rival.getCampo().getActivo();
-        int psAntes = 0;
-        if (defensor != null) {
-            psAntes = defensor.getPsActuales();
-        }
+        int psAntes = defensor != null ? defensor.getPsActuales() : 0;
 
-        String error = actual.atacar(rival, ataque);
-        if (error != null) {
-            return error;
-        }
+        actual.atacar(rival, ataque);
 
         int danoHecho = psAntes - defensor.getPsActuales();
         registrar(actual.getNombre() + " atacó: " + atacante.getCarta().getNombre() + " usó "
-                + ataque.getNombre() + " y " + defensor.getCarta().getNombre() + " pierde " + danoHecho + " PS.");
+                + ataque.getNombre() + " y " + defensor.getCarta().getNombre()
+                + " pierde " + danoHecho + " PS.");
 
         if (defensor.getCarta().getTipo().esDebilA(atacante.getCarta().getTipo())) {
             registrar("¡Es débil a ese tipo! (+20 de daño)");
@@ -313,16 +269,10 @@ public class Partida {
         }
 
         verificarVictoria();
-        return null;
     }
 
-    public String terminarTurno() {
-        if (ganador != null) {
-            return "La partida ya terminó.";
-        }
-        if (getJugadorQueDebeReemplazar() != null) {
-            return "Primero se debe elegir un Pokémon activo de reemplazo.";
-        }
+    public void terminarTurno() throws AccionNoPermitidaException {
+        validarPartidaEnCurso(true);
 
         Jugador anterior = getJugadorActual();
         registrar(anterior.getNombre() + " terminó su turno.");
@@ -342,19 +292,15 @@ public class Partida {
         } else {
             registrar("Turno " + turno + " - " + siguiente.getNombre() + ".");
         }
-        return null;
     }
 
-    public String rendirse() {
-        if (ganador != null) {
-            return "La partida ya terminó.";
-        }
+    public void rendirse() throws AccionNoPermitidaException {
+        validarPartidaEnCurso(false);
         Jugador actual = getJugadorActual();
         Jugador rival = getRival();
         ganador = rival;
         motivoVictoria = actual.getNombre() + " se rindió.";
         registrar(motivoVictoria);
-        return null;
     }
 
     public Jugador getJugadorQueDebeReemplazar() {
@@ -366,17 +312,17 @@ public class Partida {
         return null;
     }
 
-    public String reemplazarActivo(int indiceBanco) {
+    public void reemplazarActivo(int indiceBanco) throws AccionNoPermitidaException {
         Jugador j = getJugadorQueDebeReemplazar();
         if (j == null) {
-            return "Ningún jugador necesita reemplazar su Pokémon activo.";
+            throw new AccionNoPermitidaException(
+                    "Ningún jugador necesita reemplazar su Pokémon activo.");
         }
         if (!j.reemplazarActivo(indiceBanco)) {
-            return "Debes elegir un Pokémon válido del banco.";
+            throw new AccionNoPermitidaException("Debes elegir un Pokémon válido del banco.");
         }
         registrar(j.getNombre() + " puso a " + j.getCampo().getActivo().getCarta().getNombre()
                 + " como Pokémon activo.");
-        return null;
     }
 
     public boolean verificarVictoria() {
@@ -385,7 +331,8 @@ public class Partida {
             Jugador otro = jugadores[1 - i];
             if (j.getPuntosPremio() >= PUNTOS_PARA_GANAR) {
                 ganador = j;
-                motivoVictoria = j.getNombre() + " alcanzó " + PUNTOS_PARA_GANAR + " puntos de premio.";
+                motivoVictoria = j.getNombre() + " alcanzó " + PUNTOS_PARA_GANAR
+                        + " puntos de premio.";
                 registrar(motivoVictoria);
                 return true;
             }

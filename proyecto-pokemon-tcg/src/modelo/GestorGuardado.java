@@ -10,7 +10,9 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import modelo.excepciones.ArchivoCorruptoException;
 import modelo.excepciones.MazoInvalidoException;
 
@@ -18,6 +20,11 @@ public class GestorGuardado {
 
     private static final String CARPETA_GUARDADOS = "guardados";
     private static final String CARPETA_PROYECTO = "proyecto-pokemon-tcg";
+    private static final Set<String> NOMBRES_RESERVADOS_WINDOWS = Set.of(
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+    );
 
     public void guardarMazo(Mazo mazo, String nombreArchivo) throws ArchivoCorruptoException {
         if (mazo == null) {
@@ -35,7 +42,8 @@ public class GestorGuardado {
                 bw.newLine();
             }
         } catch (IOException e) {
-            throw new ArchivoCorruptoException("No se pudo escribir el archivo de mazo '" + nombreArchivo + "'.", e);
+            throw new ArchivoCorruptoException(
+                    "No se pudo escribir el archivo de mazo '" + nombreArchivo + "'.", e);
         }
     }
 
@@ -45,14 +53,16 @@ public class GestorGuardado {
         try {
             lineas = Files.readAllLines(ruta, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new ArchivoCorruptoException("No se pudo leer el archivo de mazo '" + nombreArchivo + "'.", e);
+            throw new ArchivoCorruptoException(
+                    "No se pudo leer el archivo de mazo '" + nombreArchivo + "'.", e);
         }
 
         if (lineas.isEmpty()) {
             throw new ArchivoCorruptoException("Línea 1: el archivo de mazo está vacío.");
         }
         if (!"MAZO_V1".equals(lineas.get(0).trim())) {
-            throw new ArchivoCorruptoException("Línea 1: encabezado inválido, se esperaba MAZO_V1.");
+            throw new ArchivoCorruptoException(
+                    "Línea 1: encabezado inválido, se esperaba MAZO_V1.");
         }
 
         int cantidadEsperada = -1;
@@ -66,7 +76,8 @@ public class GestorGuardado {
             }
             String[] partes = linea.split("=", 2);
             if (partes.length != 2) {
-                throw new ArchivoCorruptoException("Línea " + numLinea + ": formato inválido, se esperaba CLAVE=VALOR.");
+                throw new ArchivoCorruptoException(
+                        "Línea " + numLinea + ": formato inválido, se esperaba CLAVE=VALOR.");
             }
             String clave = partes[0].trim();
             String valor = partes[1].trim();
@@ -77,7 +88,8 @@ public class GestorGuardado {
                 Carta c = crearCartaValidada(valor, numLinea);
                 cartasCargadas.add(c);
             } else {
-                throw new ArchivoCorruptoException("Línea " + numLinea + ": clave inesperada '" + clave + "'.");
+                throw new ArchivoCorruptoException(
+                        "Línea " + numLinea + ": clave inesperada '" + clave + "'.");
             }
         }
 
@@ -94,7 +106,8 @@ public class GestorGuardado {
         try {
             mazo.validar();
         } catch (MazoInvalidoException e) {
-            throw new ArchivoCorruptoException("El mazo guardado no cumple las reglas: " + e.getMessage(), e);
+            throw new ArchivoCorruptoException(
+                    "El mazo guardado no cumple las reglas: " + e.getMessage(), e);
         }
         return mazo;
     }
@@ -135,7 +148,8 @@ public class GestorGuardado {
                 bw.newLine();
             }
         } catch (IOException e) {
-            throw new ArchivoCorruptoException("No se pudo guardar la partida en '" + nombreArchivo + "'.", e);
+            throw new ArchivoCorruptoException(
+                    "No se pudo guardar la partida en '" + nombreArchivo + "'.", e);
         }
     }
 
@@ -145,14 +159,16 @@ public class GestorGuardado {
         try {
             lineas = Files.readAllLines(ruta, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new ArchivoCorruptoException("No se pudo leer la partida '" + nombreArchivo + "'.", e);
+            throw new ArchivoCorruptoException(
+                    "No se pudo leer la partida '" + nombreArchivo + "'.", e);
         }
 
         if (lineas.isEmpty()) {
             throw new ArchivoCorruptoException("Línea 1: el archivo de partida está vacío.");
         }
         if (!"PARTIDA_V1".equals(lineas.get(0).trim())) {
-            throw new ArchivoCorruptoException("Línea 1: encabezado inválido, se esperaba PARTIDA_V1.");
+            throw new ArchivoCorruptoException(
+                    "Línea 1: encabezado inválido, se esperaba PARTIDA_V1.");
         }
 
         int turno = 1;
@@ -183,7 +199,8 @@ public class GestorGuardado {
             }
             String[] partes = linea.split("=", 2);
             if (partes.length != 2) {
-                throw new ArchivoCorruptoException("Línea " + numLinea + ": formato inválido, se esperaba CLAVE=VALOR.");
+                throw new ArchivoCorruptoException(
+                        "Línea " + numLinea + ": formato inválido, se esperaba CLAVE=VALOR.");
             }
             String clave = partes[0].trim();
             String valor = partes[1];
@@ -195,12 +212,13 @@ public class GestorGuardado {
                 case "TURNOS_JUGADOR" -> {
                     String[] t = valor.trim().split(",");
                     if (t.length != 2) {
-                        throw new ArchivoCorruptoException("Línea " + numLinea + ": TURNOS_JUGADOR requiere dos enteros.");
+                        throw new ArchivoCorruptoException(
+                                "Línea " + numLinea + ": TURNOS_JUGADOR requiere dos enteros.");
                     }
                     turnoJ0 = parsearEntero(t[0].trim(), numLinea, "TURNOS_JUGADOR[0]");
                     turnoJ1 = parsearEntero(t[1].trim(), numLinea, "TURNOS_JUGADOR[1]");
                 }
-                case "GANADOR_IDX" -> ganadorIdx = parsearEntero(valor.trim(), numLinea, clave);
+                case "GANADOR_IDX" -> ganadorIdx = parsearRangoEntero(valor.trim(), -1, 1, numLinea, clave);
                 case "MOTIVO_VICTORIA" -> {
                     String unescaped = desescaparTexto(valor);
                     motivoVictoria = "NONE".equals(unescaped) ? null : unescaped;
@@ -215,7 +233,9 @@ public class GestorGuardado {
                 }
                 case "J0_ENERGIA_DISP", "J1_ENERGIA_DISP" -> {
                     int idx = clave.charAt(1) - '0';
-                    energiasDisp[idx] = "NONE".equals(valor.trim()) ? null : parsearTipoEnergia(valor.trim(), numLinea, clave);
+                    energiasDisp[idx] = "NONE".equals(valor.trim())
+                            ? null
+                            : parsearTipoEnergia(valor.trim(), numLinea, clave);
                 }
                 case "J0_PREMIOS", "J1_PREMIOS" -> {
                     int idx = clave.charAt(1) - '0';
@@ -250,12 +270,32 @@ public class GestorGuardado {
                 }
                 case "REGISTRO_CANTIDAD" -> parsearEntero(valor.trim(), numLinea, clave);
                 case "REGISTRO" -> eventos.add(desescaparTexto(valor));
-                default -> throw new ArchivoCorruptoException("Línea " + numLinea + ": clave desconocida '" + clave + "'.");
+                default -> throw new ArchivoCorruptoException(
+                        "Línea " + numLinea + ": clave desconocida '" + clave + "'.");
             }
         }
 
-        Jugador j0 = reconstruirJugador(0, nombres, zonas, energiasDisp, premios, usoSoporte, yaAtaco, mazos.get(0), manos.get(0), activos[0], bancos.get(0));
-        Jugador j1 = reconstruirJugador(1, nombres, zonas, energiasDisp, premios, usoSoporte, yaAtaco, mazos.get(1), manos.get(1), activos[1], bancos.get(1));
+        if (turno <= 0) {
+            throw new ArchivoCorruptoException(
+                    "TURNO inválido (" + turno + "): debe ser mayor que 0.");
+        }
+        if (turnoJ0 < 0 || turnoJ1 < 0) {
+            throw new ArchivoCorruptoException(
+                    "TURNOS_JUGADOR inválido: no puede haber turnos negativos.");
+        }
+        if (premios[0] < 0 || premios[1] < 0) {
+            throw new ArchivoCorruptoException(
+                    "PREMIOS inválido: no puede ser negativo.");
+        }
+        validarEstadoCampoJugador(0, activos[0], bancos.get(0));
+        validarEstadoCampoJugador(1, activos[1], bancos.get(1));
+
+        Jugador j0 = reconstruirJugador(
+                0, nombres, zonas, energiasDisp, premios, usoSoporte, yaAtaco,
+                mazos.get(0), manos.get(0), activos[0], bancos.get(0));
+        Jugador j1 = reconstruirJugador(
+                1, nombres, zonas, energiasDisp, premios, usoSoporte, yaAtaco,
+                mazos.get(1), manos.get(1), activos[1], bancos.get(1));
 
         Jugador ganador = null;
         if (ganadorIdx == 0) {
@@ -267,6 +307,36 @@ public class GestorGuardado {
         return Partida.reconstruir(
                 j0, j1, turno, indiceActivo, indicePrimer,
                 turnoJ0, turnoJ1, ganador, motivoVictoria, eventos);
+    }
+
+    private void validarEstadoCampoJugador(
+            int idxJugador, PokemonEnJuego activo, List<PokemonEnJuego> banco)
+            throws ArchivoCorruptoException {
+        if (activo != null) {
+            validarPsPokemonEnJuego(idxJugador, "ACTIVO", activo);
+        }
+        for (PokemonEnJuego p : banco) {
+            validarPsPokemonEnJuego(idxJugador, "BANCO", p);
+        }
+    }
+
+    private void validarPsPokemonEnJuego(int idxJugador, String zona, PokemonEnJuego p)
+            throws ArchivoCorruptoException {
+        if (p == null) {
+            return;
+        }
+        int ps = p.getPsActuales();
+        int psMax = p.getCarta().getPsMaximos();
+        if (ps < 0) {
+            throw new ArchivoCorruptoException(
+                    "Jugador " + (idxJugador + 1) + " (" + zona + "): PS negativos (" + ps
+                    + ") en " + p.getCarta().getNombre() + ".");
+        }
+        if (ps > psMax) {
+            throw new ArchivoCorruptoException(
+                    "Jugador " + (idxJugador + 1) + " (" + zona + "): PS (" + ps
+                    + ") superan el máximo (" + psMax + ") de " + p.getCarta().getNombre() + ".");
+        }
     }
 
     public List<String> listarPartidasGuardadas() {
@@ -337,7 +407,8 @@ public class GestorGuardado {
         bw.newLine();
         bw.write(pref + "ZONA=" + j.getTipoZona().name());
         bw.newLine();
-        bw.write(pref + "ENERGIA_DISP=" + (j.getEnergiaDisponible() != null ? j.getEnergiaDisponible().name() : "NONE"));
+        bw.write(pref + "ENERGIA_DISP="
+                + (j.getEnergiaDisponible() != null ? j.getEnergiaDisponible().name() : "NONE"));
         bw.newLine();
         bw.write(pref + "PREMIOS=" + j.getPuntosPremio());
         bw.newLine();
@@ -381,17 +452,20 @@ public class GestorGuardado {
                 + p.getUltimoTurnoEvolucion() + ";" + strEnergias;
     }
 
-    private PokemonEnJuego parsearPokemonEnJuego(String valor, int numLinea, String clave) throws ArchivoCorruptoException {
+    private PokemonEnJuego parsearPokemonEnJuego(String valor, int numLinea, String clave)
+            throws ArchivoCorruptoException {
         if ("NONE".equals(valor)) {
             return null;
         }
         String[] campos = valor.split(";", -1);
         if (campos.length != 6) {
-            throw new ArchivoCorruptoException("Línea " + numLinea + ": formato inválido en " + clave + ".");
+            throw new ArchivoCorruptoException(
+                    "Línea " + numLinea + ": formato inválido en " + clave + ".");
         }
         Carta carta = crearCartaValidada(campos[0].trim(), numLinea);
         if (!(carta instanceof Pokemon pokemon)) {
-            throw new ArchivoCorruptoException("Línea " + numLinea + ": '" + campos[0].trim() + "' no es un Pokémon.");
+            throw new ArchivoCorruptoException(
+                    "Línea " + numLinea + ": '" + campos[0].trim() + "' no es un Pokémon.");
         }
         int psActuales = parsearEntero(campos[1].trim(), numLinea, clave + ".ps");
         int reduccion = parsearEntero(campos[2].trim(), numLinea, clave + ".reduccion");
@@ -404,7 +478,8 @@ public class GestorGuardado {
             for (String par : pares) {
                 String[] kv = par.split(":");
                 if (kv.length != 2) {
-                    throw new ArchivoCorruptoException("Línea " + numLinea + ": energía inválida '" + par + "'.");
+                    throw new ArchivoCorruptoException(
+                            "Línea " + numLinea + ": energía inválida '" + par + "'.");
                 }
                 TipoEnergia tipo = parsearTipoEnergia(kv[0].trim(), numLinea, clave + ".energia");
                 int cant = parsearEntero(kv[1].trim(), numLinea, clave + ".energiaCant");
@@ -428,7 +503,8 @@ public class GestorGuardado {
             PokemonEnJuego activo,
             List<PokemonEnJuego> banco) throws ArchivoCorruptoException {
         if (nombres[idx] == null || nombres[idx].isEmpty() || zonas[idx] == null) {
-            throw new ArchivoCorruptoException("Datos incompletos para el Jugador " + (idx + 1) + ".");
+            throw new ArchivoCorruptoException(
+                    "Datos incompletos para el Jugador " + (idx + 1) + ".");
         }
         Mazo mazo = Mazo.desdeListaOrdenada(mazoCartas);
         return Jugador.reconstruir(
@@ -450,51 +526,84 @@ public class GestorGuardado {
         }
         Carta carta = CartaFactory.crearCarta(nombre);
         if (carta == null) {
-            throw new ArchivoCorruptoException("Línea " + numLinea + ": carta desconocida '" + nombre + "'.");
+            throw new ArchivoCorruptoException(
+                    "Línea " + numLinea + ": carta desconocida '" + nombre + "'.");
         }
         return carta;
     }
 
-    private int parsearEntero(String texto, int numLinea, String campo) throws ArchivoCorruptoException {
+    private int parsearEntero(String texto, int numLinea, String campo)
+            throws ArchivoCorruptoException {
         try {
             return Integer.parseInt(texto);
         } catch (NumberFormatException e) {
-            throw new ArchivoCorruptoException("Línea " + numLinea + ": se esperaba un entero en " + campo + " ('" + texto + "').", e);
+            throw new ArchivoCorruptoException(
+                    "Línea " + numLinea + ": se esperaba un entero en " + campo
+                    + " ('" + texto + "').", e);
         }
     }
 
-    private int parsearRangoEntero(String texto, int min, int max, int numLinea, String campo) throws ArchivoCorruptoException {
+    private int parsearRangoEntero(
+            String texto, int min, int max, int numLinea, String campo)
+            throws ArchivoCorruptoException {
         int val = parsearEntero(texto, numLinea, campo);
         if (val < min || val > max) {
-            throw new ArchivoCorruptoException("Línea " + numLinea + ": valor fuera de rango en " + campo + " (" + val + ").");
+            throw new ArchivoCorruptoException(
+                    "Línea " + numLinea + ": valor fuera de rango en " + campo
+                    + " (" + val + ").");
         }
         return val;
     }
 
-    private boolean parsearBooleano(String texto, int numLinea, String campo) throws ArchivoCorruptoException {
+    private boolean parsearBooleano(String texto, int numLinea, String campo)
+            throws ArchivoCorruptoException {
         if ("true".equalsIgnoreCase(texto)) {
             return true;
         }
         if ("false".equalsIgnoreCase(texto)) {
             return false;
         }
-        throw new ArchivoCorruptoException("Línea " + numLinea + ": booleano inválido en " + campo + " ('" + texto + "').");
+        throw new ArchivoCorruptoException(
+                "Línea " + numLinea + ": booleano inválido en " + campo + " ('" + texto + "').");
     }
 
-    private TipoEnergia parsearTipoEnergia(String texto, int numLinea, String campo) throws ArchivoCorruptoException {
+    private TipoEnergia parsearTipoEnergia(String texto, int numLinea, String campo)
+            throws ArchivoCorruptoException {
         try {
             return TipoEnergia.valueOf(texto);
         } catch (IllegalArgumentException e) {
-            throw new ArchivoCorruptoException("Línea " + numLinea + ": tipo de energía inválido en " + campo + " ('" + texto + "').", e);
+            throw new ArchivoCorruptoException(
+                    "Línea " + numLinea + ": tipo de energía inválido en " + campo
+                    + " ('" + texto + "').", e);
         }
     }
 
-    private Path resolverRuta(String nombreArchivo, boolean crearCarpeta) throws ArchivoCorruptoException {
+    private void validarNombreArchivoSeguro(String nombreArchivo) throws ArchivoCorruptoException {
         if (nombreArchivo == null || nombreArchivo.trim().isEmpty()) {
             throw new ArchivoCorruptoException("El nombre del archivo no puede estar vacío.");
         }
-        String limpio = nombreArchivo.trim().replace("\\", "/");
-        if (!limpio.toLowerCase().endsWith(".txt")) {
+        String raw = nombreArchivo.trim();
+        if (raw.contains("/") || raw.contains("\\") || raw.contains("..")) {
+            throw new ArchivoCorruptoException(
+                    "Nombre de archivo inválido '" + nombreArchivo
+                    + "': no se permiten '/', '\\' ni '..'.");
+        }
+        String sinExtension = raw;
+        int punto = sinExtension.lastIndexOf('.');
+        if (punto > 0) {
+            sinExtension = sinExtension.substring(0, punto);
+        }
+        if (NOMBRES_RESERVADOS_WINDOWS.contains(sinExtension.toUpperCase(Locale.ROOT))) {
+            throw new ArchivoCorruptoException(
+                    "Nombre de archivo reservado no permitido: '" + nombreArchivo + "'.");
+        }
+    }
+
+    private Path resolverRuta(String nombreArchivo, boolean crearCarpeta)
+            throws ArchivoCorruptoException {
+        validarNombreArchivoSeguro(nombreArchivo);
+        String limpio = nombreArchivo.trim();
+        if (!limpio.toLowerCase(Locale.ROOT).endsWith(".txt")) {
             limpio = limpio + ".txt";
         }
         Path ruta = Paths.get(limpio);
@@ -508,7 +617,8 @@ public class GestorGuardado {
                     Files.createDirectories(ruta.getParent());
                 }
             } catch (IOException e) {
-                throw new ArchivoCorruptoException("No se pudo crear la carpeta de guardados.", e);
+                throw new ArchivoCorruptoException(
+                        "No se pudo crear la carpeta de guardados.", e);
             }
             return ruta;
         }
@@ -517,7 +627,9 @@ public class GestorGuardado {
             return ruta;
         }
         if (ruta.getParent() == null) {
-            Path enProyectoGuardados = carpetaProyecto().resolve(CARPETA_GUARDADOS).resolve(ruta.getFileName());
+            Path enProyectoGuardados = carpetaProyecto()
+                    .resolve(CARPETA_GUARDADOS)
+                    .resolve(ruta.getFileName());
             if (Files.exists(enProyectoGuardados)) {
                 return enProyectoGuardados;
             }
