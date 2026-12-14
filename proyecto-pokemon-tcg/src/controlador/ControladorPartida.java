@@ -3,8 +3,9 @@ package controlador;
 import java.util.ArrayList;
 import java.util.List;
 import modelo.*;
+import modelo.excepciones.AccionNoPermitidaException;
+import modelo.excepciones.MazoInvalidoException;
 import vista.VistaJuego;
-import modelo.excepciones.MazoInvalidoException;    
 
 public class ControladorPartida {
 
@@ -171,73 +172,100 @@ public class ControladorPartida {
 
     public String colocarActivoInicial(Jugador jugador, Pokemon pokemon) {
         String error = obtenerPartida().colocarActivoInicial(jugador, pokemon);
-        finalizarAccion(error);
+        if (error != null && !error.trim().isEmpty()) {
+            vista.mostrarError(error);
+        }
+        finalizarActualizacion();
         return error;
     }
 
     public void iniciarPrimerTurno() {
         obtenerPartida().iniciarPrimerTurno();
-        finalizarAccion(null);
+        finalizarActualizacion();
     }
 
-    public String adjuntarEnergia(PokemonEnJuego destino) {
-        String error = obtenerPartida().adjuntarEnergia(destino);
-        finalizarAccion(error);
-        return error;
+    public void adjuntarEnergia(PokemonEnJuego destino) {
+        try {
+            obtenerPartida().adjuntarEnergia(destino);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        finalizarActualizacion();
     }
 
-    public String colocarEnBanco(Pokemon pokemon) {
-        String error = obtenerPartida().colocarEnBanco(pokemon);
-        finalizarAccion(error);
-        return error;
+    public void colocarEnBanco(Pokemon pokemon) {
+        try {
+            obtenerPartida().colocarEnBanco(pokemon);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        finalizarActualizacion();
     }
 
-    public String evolucionar(PokemonEvolucion evolucion, PokemonEnJuego objetivo) {
-        String error = obtenerPartida().evolucionar(evolucion, objetivo);
-        finalizarAccion(error);
-        return error;
+    public void evolucionar(PokemonEvolucion evolucion, PokemonEnJuego objetivo) {
+        try {
+            obtenerPartida().evolucionar(evolucion, objetivo);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        finalizarActualizacion();
     }
 
-    public String jugarEntrenador(Entrenador entrenador, PokemonEnJuego objetivo) {
-        String error = obtenerPartida().jugarEntrenador(entrenador, objetivo);
-        finalizarAccion(error);
-        return error;
+    public void jugarEntrenador(Entrenador entrenador, PokemonEnJuego objetivo) {
+        try {
+            obtenerPartida().jugarEntrenador(entrenador, objetivo);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        finalizarActualizacion();
     }
 
-    public String atacar(Ataque ataque) {
-        String error = obtenerPartida().atacar(ataque);
-        finalizarAccion(error);
-        return error;
+    public void atacar(Ataque ataque) {
+        try {
+            obtenerPartida().atacar(ataque);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        finalizarActualizacion();
     }
 
-    public String terminarTurno() {
-        String error = obtenerPartida().terminarTurno();
-        finalizarAccion(error);
-        return error;
+    public void terminarTurno() {
+        try {
+            obtenerPartida().terminarTurno();
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        finalizarActualizacion();
     }
 
     public String rendirse() {
         String error = obtenerPartida().rendirse();
-        finalizarAccion(error);
-        return error;
-    }
-
-    public String reemplazarActivo(int indiceBanco) {
-        String error = obtenerPartida().reemplazarActivo(indiceBanco);
-        finalizarAccion(error);
-        return error;
-    }
-
-    public String retirar(int indiceBanco) {
-        String error = obtenerPartida().retirar(indiceBanco);
-        finalizarAccion(error);
-        return error;
-    }
-
-    private void finalizarAccion(String error) {
         if (error != null && !error.trim().isEmpty()) {
             vista.mostrarError(error);
         }
+        finalizarActualizacion();
+        return error;
+    }
+
+    public void reemplazarActivo(int indiceBanco) {
+        try {
+            obtenerPartida().reemplazarActivo(indiceBanco);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        finalizarActualizacion();
+    }
+
+    public void retirar(int indiceBanco) {
+        try {
+            obtenerPartida().retirar(indiceBanco);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        finalizarActualizacion();
+    }
+
+    private void finalizarActualizacion() {
         vista.actualizar();
         if (!ganadorAnunciado && partida != null && partida.getGanador() != null) {
             ganadorAnunciado = true;

@@ -1,6 +1,6 @@
 package modelo;
 
-import java.util.List;
+import java.util.Map;
 
 public class Ataque {
     private final String nombre;
@@ -31,16 +31,18 @@ public class Ataque {
         return dano;
     }
 
-    public boolean puedeUsarse(List<TipoEnergia> energiasAgregadas) {
+    public boolean puedeUsarse(Map<TipoEnergia, Integer> energiasAgregadas) {
+        if (energiasAgregadas == null) {
+            return costo <= 0;
+        }
         if (tipoEnergia == TipoEnergia.Incoloro) {
-            return energiasAgregadas.size() >= costo;
-        }
-        int acorde = 0;
-        for (TipoEnergia energia : energiasAgregadas) {
-            if (energia == tipoEnergia) {
-                acorde++;
+            int total = 0;
+            for (int cantidad : energiasAgregadas.values()) {
+                total += cantidad;
             }
+            return total >= costo;
         }
+        int acorde = energiasAgregadas.getOrDefault(tipoEnergia, 0);
         return acorde >= costo;
     }
 }

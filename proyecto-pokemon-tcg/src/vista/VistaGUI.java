@@ -18,6 +18,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
@@ -190,21 +191,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
     private void abrirCreadorMazo(final int numJugador) {
-        List<String> cartasPrevias;
-        TipoEnergia zonaPrevia;
-        if (numJugador == 1) {
-            cartasPrevias = nombresPersonalizados1;
-            zonaPrevia = zonaPersonalizada1;
-        } else {
-            cartasPrevias = nombresPersonalizados2;
-            zonaPrevia = zonaPersonalizada2;
-        }
-        String accionTitulo;
-        if (cartasPrevias != null) {
-            accionTitulo = "Editar";
-        } else {
-            accionTitulo = "Armar";
-        }
+        List<String> cartasPrevias = (numJugador == 1) ? nombresPersonalizados1 : nombresPersonalizados2;
+        TipoEnergia zonaPrevia = (numJugador == 1) ? zonaPersonalizada1 : zonaPersonalizada2;
+        String accionTitulo = (cartasPrevias != null) ? "Editar" : "Armar";
         String titulo = accionTitulo + " Mazo - Jugador " + numJugador;
 
         final JDialog dialogo = new JDialog(this, titulo, true);
@@ -600,7 +589,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
             @Override
             public void actionPerformed(ActionEvent e) {
                 List<PokemonEnJuego> bancoR = controlador.getRival().getCampo().getBanco();
-                if (bancoR.size() > 0) {
+                if (!bancoR.isEmpty()) {
                     mostrarZoomPokemonEnJuego(bancoR.get(0), true);
                 }
             }
@@ -645,6 +634,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
                     return;
                 }
                 panelZoomCarta.setVisible(false);
+                actualizarEstadoBotones();
                 panelOpcionesActivo.setVisible(!panelOpcionesActivo.isVisible());
                 lienzo.moveToFront(panelOpcionesActivo);
             }
@@ -750,14 +740,11 @@ public class VistaGUI extends JFrame implements VistaJuego {
         panelOpcionesActivo.setVisible(false);
         cartaZoomSeleccionada = null;
 
-        String sufijo;
-        if (esRival) {
-            sufijo = " (Rival)";
-        } else {
-            sufijo = " (Tu Banca)";
-        }
+        String sufijo = esRival ? " (Rival)" : " (Tu Banca)";
         lblTituloZoom.setText(p.getCarta().getNombre() + sufijo);
-        lblImagenZoom.setIcon(Estilo.cargarIcono(p.getCarta().getRutaImagen(), zoomImgW - 4, zoomImgH - 4));
+        ImageIcon iconoZoom = Estilo.cargarIcono(p.getCarta().getRutaImagen(), zoomImgW - 4, zoomImgH - 4);
+        lblImagenZoom.setIcon(iconoZoom);
+        lblImagenZoom.setText(iconoZoom == null ? p.getCarta().getNombre() : "");
         txtDetalleZoom.setText(formatearDetalleEnJuego(p));
 
         btnJugarCarta.setVisible(false);
@@ -826,6 +813,38 @@ public class VistaGUI extends JFrame implements VistaJuego {
         lienzo.add(btnAdjuntarEnergia, JLayeredPane.DEFAULT_LAYER);
     }
 
+    private void actualizarEstadoBotones() {
+        if (!peleaInicializada || !controlador.hayPartida()) {
+            return;
+        }
+        Jugador actual = controlador.getJugadorActual();
+        Campo campoPropio = actual.getCampo();
+        boolean tieneActivo = campoPropio.getActivo() != null;
+        boolean tieneBanco = !campoPropio.getBanco().isEmpty();
+        boolean tieneEvoluciones = !controlador.getEvolucionesEnMano(actual).isEmpty()
+                && !controlador.getPokemonEnCampo(actual).isEmpty();
+        boolean puedeAtacar = tieneActivo && controlador.getTurno() > 1;
+
+        btnAtacar.setEnabled(puedeAtacar);
+        if (!tieneActivo) {
+            btnAtacar.setToolTipText("Necesitas un Pokémon Activo para atacar.");
+        } else if (controlador.getTurno() <= 1) {
+            btnAtacar.setToolTipText("No se puede atacar en el Turno 1.");
+        } else {
+            btnAtacar.setToolTipText("Elegir ataque y golpear al rival.");
+        }
+
+        btnRetirar.setEnabled(tieneActivo && tieneBanco);
+        btnRetirar.setToolTipText(tieneBanco
+                ? "Cambiar tu Pokémon Activo por uno de la banca."
+                : "No tienes Pokémon en la banca para retirar.");
+
+        btnEvolucionar.setEnabled(tieneEvoluciones);
+        btnEvolucionar.setToolTipText(tieneEvoluciones
+                ? "Evolucionar un Pokémon en campo con una carta de tu mano."
+                : "No tienes cartas de evolución disponibles.");
+    }
+
     private void actualizarResaltadoEnergia() {
         Campo campo = controlador.getJugadorActual().getCampo();
         List<PokemonEnJuego> banco = campo.getBanco();
@@ -835,7 +854,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
             if (campo.getActivo() != null) {
                 activo.setBorder(bordeObjetivo);
             }
-            if (banco.size() > 0) {
+            if (!banco.isEmpty()) {
                 banco1.setBorder(bordeObjetivo);
             }
             if (banco.size() > 1) {
@@ -853,12 +872,14 @@ public class VistaGUI extends JFrame implements VistaJuego {
         TipoEnergia disponible = actual.getEnergiaDisponible();
         if (disponible != null) {
             ImageIcon icono = Estilo.cargarIcono("media/" + disponible.name() + ".png", 28, 28);
+            btnAdjuntarEnergia.setEnabled(true);
             btnAdjuntarEnergia.setIcon(icono);
             btnAdjuntarEnergia.setBackground(Estilo.CARTA_ALIADA);
             if (!esperandoObjetivoEnergia) {
                 btnAdjuntarEnergia.setText("Adjuntar Energía");
             }
         } else {
+            btnAdjuntarEnergia.setEnabled(false);
             btnAdjuntarEnergia.setIcon(null);
             btnAdjuntarEnergia.setBackground(Color.LIGHT_GRAY);
             btnAdjuntarEnergia.setText("Energía Usada");
@@ -1020,6 +1041,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
     private Pokemon elegirActivoInicial(Jugador jugador, List<Pokemon> basicos) {
+        if (basicos == null || basicos.isEmpty()) {
+            return null;
+        }
         String[] nombres = new String[basicos.size()];
         for (int i = 0; i < basicos.size(); i++) {
             nombres[i] = basicos.get(i).getNombre() + " (" + basicos.get(i).getPsMaximos() + " PS)";
@@ -1040,6 +1064,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
     private int elegirReemplazoKO(Jugador jugador, List<PokemonEnJuego> banco) {
+        if (banco == null || banco.isEmpty()) {
+            return -1;
+        }
         String[] opciones = new String[banco.size()];
         for (int i = 0; i < banco.size(); i++) {
             opciones[i] = banco.get(i).getCarta().getNombre() + " (" + banco.get(i).getPsActuales() + " PS)";
@@ -1056,7 +1083,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
     private PokemonEnJuego elegirObjetivo(String titulo, List<PokemonEnJuego> opciones, boolean puedeCancelar) {
-        if (opciones.isEmpty()) {
+        if (opciones == null || opciones.isEmpty()) {
             return null;
         }
         String[] etiquetas = new String[opciones.size()];
@@ -1079,6 +1106,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
     private Ataque elegirAtaque(PokemonEnJuego activo, List<Ataque> ataques) {
+        if (ataques == null || ataques.isEmpty()) {
+            return null;
+        }
         String[] opciones = new String[ataques.size()];
         for (int i = 0; i < ataques.size(); i++) {
             Ataque a = ataques.get(i);
@@ -1100,6 +1130,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
     private PokemonEvolucion elegirEvolucion(List<PokemonEvolucion> evoluciones) {
+        if (evoluciones == null || evoluciones.isEmpty()) {
+            return null;
+        }
         String[] nombresEvo = new String[evoluciones.size()];
         for (int i = 0; i < evoluciones.size(); i++) {
             PokemonEvolucion e = evoluciones.get(i);
@@ -1121,6 +1154,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
     private int elegirIndiceBanco(String titulo, List<PokemonEnJuego> banco, boolean puedeCancelar) {
+        if (banco == null || banco.isEmpty()) {
+            return -1;
+        }
         String[] opciones = new String[banco.size()];
         for (int i = 0; i < banco.size(); i++) {
             opciones[i] = banco.get(i).getCarta().getNombre() + " (" + banco.get(i).getPsActuales() + " PS)";
@@ -1134,52 +1170,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
                 null,
                 opciones,
                 opciones[0]);
-    }
-
-    private Entrenador elegirEntrenador(List<Entrenador> entrenadores) {
-        if (entrenadores.isEmpty()) {
-            return null;
-        }
-        String[] nombres = new String[entrenadores.size()];
-        for (int i = 0; i < entrenadores.size(); i++) {
-            nombres[i] = entrenadores.get(i).getNombre();
-        }
-        int sel = JOptionPane.showOptionDialog(
-                this,
-                "Elige una carta de entrenador:",
-                "Entrenador",
-                JOptionPane.DEFAULT_OPTION,
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                nombres,
-                nombres[0]);
-        if (sel >= 0 && sel < entrenadores.size()) {
-            return entrenadores.get(sel);
-        }
-        return null;
-    }
-
-    private Carta elegirCartaDeMano(List<Carta> mano) {
-        if (mano.isEmpty()) {
-            return null;
-        }
-        String[] nombres = new String[mano.size()];
-        for (int i = 0; i < mano.size(); i++) {
-            nombres[i] = mano.get(i).getNombre();
-        }
-        int sel = JOptionPane.showOptionDialog(
-                this,
-                "Elige una carta de tu mano:",
-                "Carta en mano",
-                JOptionPane.DEFAULT_OPTION,
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                nombres,
-                nombres[0]);
-        if (sel >= 0 && sel < mano.size()) {
-            return mano.get(sel);
-        }
-        return null;
     }
 
     private void accionJugarCartaDeMano() {
@@ -1225,17 +1215,18 @@ public class VistaGUI extends JFrame implements VistaJuego {
         }
         Ataque elegido = elegirAtaque(pActivo, pActivo.getCarta().getAtaques());
         if (elegido != null) {
-            String error = controlador.atacar(elegido);
-            if (error != null) {
-                return;
-            }
-            destellarImpactoRival();
-
+            Jugador jugadorAntes = controlador.getJugadorActual();
+            int registroAntes = controlador.getRegistro().size();
+            controlador.atacar(elegido);
             if (controlador.getGanador() != null) {
                 return;
             }
-
-            pasarTurnoConAviso();
+            boolean huboAvance = controlador.getJugadorActual() != jugadorAntes
+                    || controlador.getRegistro().size() > registroAntes;
+            if (huboAvance) {
+                destellarImpactoRival();
+                pasarTurnoConAviso();
+            }
         }
     }
 
@@ -1245,15 +1236,10 @@ public class VistaGUI extends JFrame implements VistaJuego {
         esperandoObjetivoEnergia = false;
         actualizarResaltadoEnergia();
 
-        String error = controlador.terminarTurno();
-        if (error != null) {
-            return;
-        }
+        Jugador jugadorAntes = controlador.getJugadorActual();
+        controlador.terminarTurno();
 
-        if (controlador.getGanador() == null) {
-            for (JButton b : manoAliada) {
-                b.setVisible(false);
-            }
+        if (controlador.getGanador() == null && controlador.getJugadorActual() != jugadorAntes) {
             mostrarMensaje("Turno de " + controlador.getJugadorActual().getNombre());
         }
     }
@@ -1324,12 +1310,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
             pedirReemplazoKO(debeReemplazar);
         }
 
-        String estadoEnergia;
-        if (actual.getEnergiaDisponible() != null) {
-            estadoEnergia = " (Disponible)";
-        } else {
-            estadoEnergia = " (Usada)";
-        }
+        String estadoEnergia = (actual.getEnergiaDisponible() != null) ? " (Disponible)" : " (Usada)";
         String zonaTexto = actual.getTipoZona() + estadoEnergia;
 
         lblInfoIzquierda.setText(
@@ -1347,32 +1328,21 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
         actualizarIconoEnergiaDisponible(actual);
         actualizarResaltadoEnergia();
+        actualizarEstadoBotones();
 
         Campo campoRival = rival.getCampo();
         actualizarSlotPokemon(activoRival, pnlEstadoActivoRival, campoRival.getActivo(), "Activo Rival");
         List<PokemonEnJuego> bancoR = campoRival.getBanco();
-        PokemonEnJuego r1 = null;
-        if (bancoR.size() > 0) {
-            r1 = bancoR.get(0);
-        }
-        PokemonEnJuego r2 = null;
-        if (bancoR.size() > 1) {
-            r2 = bancoR.get(1);
-        }
+        PokemonEnJuego r1 = !bancoR.isEmpty() ? bancoR.get(0) : null;
+        PokemonEnJuego r2 = bancoR.size() > 1 ? bancoR.get(1) : null;
         actualizarSlotPokemon(banco1Rival, pnlEstadoBanco1Rival, r1, "Banca Rival");
         actualizarSlotPokemon(banco2Rival, pnlEstadoBanco2Rival, r2, "Banca Rival");
 
         Campo campoPropio = actual.getCampo();
         actualizarSlotPokemon(activo, pnlEstadoActivo, campoPropio.getActivo(), "Activo");
         List<PokemonEnJuego> bancoP = campoPropio.getBanco();
-        PokemonEnJuego p1 = null;
-        if (bancoP.size() > 0) {
-            p1 = bancoP.get(0);
-        }
-        PokemonEnJuego p2 = null;
-        if (bancoP.size() > 1) {
-            p2 = bancoP.get(1);
-        }
+        PokemonEnJuego p1 = !bancoP.isEmpty() ? bancoP.get(0) : null;
+        PokemonEnJuego p2 = bancoP.size() > 1 ? bancoP.get(1) : null;
         actualizarSlotPokemon(banco1, pnlEstadoBanco1, p1, "Banca");
         actualizarSlotPokemon(banco2, pnlEstadoBanco2, p2, "Banca");
 
@@ -1397,6 +1367,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
             sb.append("• ").append(evento).append("\n");
         }
         txtRegistro.setText(sb.toString());
+        txtRegistro.setCaretPosition(txtRegistro.getDocument().getLength());
 
         lienzo.revalidate();
         lienzo.repaint();
@@ -1426,7 +1397,8 @@ public class VistaGUI extends JFrame implements VistaJuego {
                 opciones[0]);
 
         if (resp == 0) {
-            new VistaGUI().iniciar();
+            VistaGUI nuevaVista = new VistaGUI();
+            nuevaVista.iniciar();
             dispose();
         } else {
             System.exit(0);
@@ -1469,10 +1441,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
         barraVida.setBackground(new Color(60, 60, 60));
         barraVida.setBorderPainted(false);
 
-        double ratio = 0;
-        if (psMax > 0) {
-            ratio = (double) psAct / psMax;
-        }
+        double ratio = (psMax > 0) ? ((double) psAct / psMax) : 0;
         if (ratio > 0.5) {
             barraVida.setForeground(Color.decode("#00E676"));
         } else if (ratio > 0.25) {
@@ -1487,24 +1456,28 @@ public class VistaGUI extends JFrame implements VistaJuego {
         JPanel filaEnergias = new JPanel(new FlowLayout(FlowLayout.CENTER, 2, 1));
         filaEnergias.setOpaque(false);
 
-        List<TipoEnergia> energias = p.getEnergias();
+        Map<TipoEnergia, Integer> energias = p.getEnergias();
         if (energias.isEmpty()) {
             JLabel lblSin = new JLabel("Sin energías");
             lblSin.setForeground(Color.LIGHT_GRAY);
             lblSin.setFont(new Font("SansSerif", Font.PLAIN, 9));
             filaEnergias.add(lblSin);
         } else {
-            for (TipoEnergia e : energias) {
-                ImageIcon mini = obtenerMiniIcono(e);
-                if (mini != null) {
-                    JLabel lblIcono = new JLabel(mini);
-                    lblIcono.setToolTipText(e.name());
-                    filaEnergias.add(lblIcono);
-                } else {
-                    JLabel lblTxt = new JLabel(e.name().substring(0, 1));
-                    lblTxt.setForeground(Color.YELLOW);
-                    lblTxt.setFont(new Font("SansSerif", Font.BOLD, 10));
-                    filaEnergias.add(lblTxt);
+            for (Map.Entry<TipoEnergia, Integer> entry : energias.entrySet()) {
+                TipoEnergia e = entry.getKey();
+                int cantidad = entry.getValue();
+                for (int i = 0; i < cantidad; i++) {
+                    ImageIcon mini = obtenerMiniIcono(e);
+                    if (mini != null) {
+                        JLabel lblIcono = new JLabel(mini);
+                        lblIcono.setToolTipText(e.name());
+                        filaEnergias.add(lblIcono);
+                    } else {
+                        JLabel lblTxt = new JLabel(e.name().substring(0, 1));
+                        lblTxt.setForeground(Color.YELLOW);
+                        lblTxt.setFont(new Font("SansSerif", Font.BOLD, 10));
+                        filaEnergias.add(lblTxt);
+                    }
                 }
             }
         }
@@ -1519,13 +1492,17 @@ public class VistaGUI extends JFrame implements VistaJuego {
         StringBuilder sb = new StringBuilder();
         sb.append(p.getCarta().obtenerInformacion()).append("\n");
         sb.append("PS actuales: ").append(p.getPsActuales()).append("/").append(p.getCarta().getPsMaximos()).append("\n");
-        String textoEnergias;
-        if (p.getEnergias().isEmpty()) {
-            textoEnergias = "ninguna";
+        Map<TipoEnergia, Integer> energias = p.getEnergias();
+        if (energias.isEmpty()) {
+            sb.append("Energías adjuntas: ninguna");
         } else {
-            textoEnergias = p.getEnergias().toString();
+            StringBuilder sbEnergias = new StringBuilder();
+            for (Map.Entry<TipoEnergia, Integer> entry : energias.entrySet()) {
+                sbEnergias.append(entry.getKey()).append(" x").append(entry.getValue()).append(", ");
+            }
+            sbEnergias.setLength(sbEnergias.length() - 2);
+            sb.append("Energías adjuntas: ").append(sbEnergias);
         }
-        sb.append("Energías adjuntas: ").append(textoEnergias);
         return sb.toString();
     }
 
@@ -1561,7 +1538,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
                 panelOpcionesActivo.setVisible(false);
                 cartaZoomSeleccionada = c;
                 lblTituloZoom.setText(c.getNombre());
-                lblImagenZoom.setIcon(Estilo.cargarIcono(c.getRutaImagen(), zoomImgW - 4, zoomImgH - 4));
+                ImageIcon iconoZoom = Estilo.cargarIcono(c.getRutaImagen(), zoomImgW - 4, zoomImgH - 4);
+                lblImagenZoom.setIcon(iconoZoom);
+                lblImagenZoom.setText(iconoZoom == null ? c.getNombre() : "");
                 txtDetalleZoom.setText(c.obtenerInformacion());
 
                 int mitadBtnW = (zoomW - 36) / 2;
@@ -1649,5 +1628,3 @@ public class VistaGUI extends JFrame implements VistaJuego {
         }
     }
 }
-
-//Prueba de modificacion 
