@@ -3,6 +3,7 @@ package controlador;
 import java.util.ArrayList;
 import java.util.List;
 import modelo.*;
+import modelo.excepciones.AccionNoPermitidaException;
 import modelo.excepciones.ArchivoCorruptoException;
 import modelo.excepciones.MazoInvalidoException;
 import vista.VistaJuego;
@@ -195,6 +196,7 @@ public class ControladorPartida {
             return false;
         }
     }
+
     public boolean cargarPartida(String nombreArchivo) {
         try {
             this.partida = gestorGuardado.cargarPartida(nombreArchivo);
@@ -211,9 +213,7 @@ public class ControladorPartida {
     }
 
     public String colocarActivoInicial(Jugador jugador, Pokemon pokemon) {
-        String error = obtenerPartida().colocarActivoInicial(jugador, pokemon);
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().colocarActivoInicial(jugador, pokemon));
     }
 
     public void iniciarPrimerTurno() {
@@ -222,57 +222,55 @@ public class ControladorPartida {
     }
 
     public String adjuntarEnergia(PokemonEnJuego destino) {
-        String error = obtenerPartida().adjuntarEnergia(destino);
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().adjuntarEnergia(destino));
     }
 
     public String colocarEnBanco(Pokemon pokemon) {
-        String error = obtenerPartida().colocarEnBanco(pokemon);
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().colocarEnBanco(pokemon));
     }
 
     public String evolucionar(PokemonEvolucion evolucion, PokemonEnJuego objetivo) {
-        String error = obtenerPartida().evolucionar(evolucion, objetivo);
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().evolucionar(evolucion, objetivo));
     }
 
     public String jugarEntrenador(Entrenador entrenador, PokemonEnJuego objetivo) {
-        String error = obtenerPartida().jugarEntrenador(entrenador, objetivo);
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().jugarEntrenador(entrenador, objetivo));
     }
 
     public String atacar(Ataque ataque) {
-        String error = obtenerPartida().atacar(ataque);
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().atacar(ataque));
     }
 
     public String terminarTurno() {
-        String error = obtenerPartida().terminarTurno();
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().terminarTurno());
     }
 
     public String rendirse() {
-        String error = obtenerPartida().rendirse();
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().rendirse());
     }
 
     public String reemplazarActivo(int indiceBanco) {
-        String error = obtenerPartida().reemplazarActivo(indiceBanco);
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().reemplazarActivo(indiceBanco));
     }
 
     public String retirar(int indiceBanco) {
-        String error = obtenerPartida().retirar(indiceBanco);
-        finalizarAccion(error);
-        return error;
+        return ejecutarAccion(() -> obtenerPartida().retirar(indiceBanco));
+    }
+
+    @FunctionalInterface
+    private interface AccionPartida {
+        void ejecutar() throws AccionNoPermitidaException;
+    }
+
+    private String ejecutarAccion(AccionPartida accion) {
+        try {
+            accion.ejecutar();
+            finalizarAccion(null);
+            return null;
+        } catch (AccionNoPermitidaException e) {
+            finalizarAccion(e.getMessage());
+            return e.getMessage();
+        }
     }
 
     private void finalizarAccion(String error) {
@@ -305,9 +303,11 @@ public class ControladorPartida {
         }
         return partida;
     }
+
     public List<String> getPartidasGuardadas() {
         return gestorGuardado.listarPartidasGuardadas();
     }
+
     public List<String> cargarMazo(String nombreArchivo) {
         try {
             Mazo mazo = gestorGuardado.cargarMazo(nombreArchivo);
