@@ -1,12 +1,13 @@
 package modelo;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 
 public class PokemonEnJuego {
     private Pokemon carta;
     private int psActuales;
-    private List<TipoEnergia> energias;
+    private final Map<TipoEnergia, Integer> energias;
     private int reduccionRetirada;
     private int turnoEntrada;
     private int ultimoTurnoEvolucion;
@@ -14,7 +15,7 @@ public class PokemonEnJuego {
     public PokemonEnJuego(Pokemon carta, int turnoEntrada) {
         this.carta = carta;
         this.psActuales = carta.getPsMaximos();
-        this.energias = new ArrayList<>();
+        this.energias = new EnumMap<>(TipoEnergia.class);
         this.reduccionRetirada = 0;
         this.turnoEntrada = turnoEntrada;
         this.ultimoTurnoEvolucion = 0;
@@ -28,8 +29,23 @@ public class PokemonEnJuego {
         return psActuales;
     }
 
-    public List<TipoEnergia> getEnergias() {
-        return new ArrayList<>(energias);
+    public Map<TipoEnergia, Integer> getEnergias() {
+        return Collections.unmodifiableMap(new EnumMap<>(energias));
+    }
+
+    public int getCantidadEnergias(TipoEnergia tipo) {
+        if (tipo == null) {
+            return 0;
+        }
+        return energias.getOrDefault(tipo, 0);
+    }
+
+    public int getTotalEnergias() {
+        int total = 0;
+        for (int cantidad : energias.values()) {
+            total += cantidad;
+        }
+        return total;
     }
 
     public int getTurnoEntrada() {
@@ -49,13 +65,29 @@ public class PokemonEnJuego {
     }
 
     public void adjuntarEnergia(TipoEnergia tipo) {
-        energias.add(tipo);
+        if (tipo == null) {
+            return;
+        }
+        energias.put(tipo, energias.getOrDefault(tipo, 0) + 1);
     }
 
     public void descartarEnergias(int cantidad) {
-        int aDescartar = Math.min(cantidad, energias.size());
-        for (int i = 0; i < aDescartar; i++) {
-            energias.remove(0);
+        int restantes = Math.min(Math.max(0, cantidad), getTotalEnergias());
+        for (TipoEnergia tipo : TipoEnergia.values()) {
+            if (restantes == 0) {
+                break;
+            }
+            int actual = energias.getOrDefault(tipo, 0);
+            if (actual > 0) {
+                int quitar = Math.min(actual, restantes);
+                int nuevoConteo = actual - quitar;
+                if (nuevoConteo > 0) {
+                    energias.put(tipo, nuevoConteo);
+                } else {
+                    energias.remove(tipo);
+                }
+                restantes -= quitar;
+            }
         }
     }
 

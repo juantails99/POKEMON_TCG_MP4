@@ -48,27 +48,35 @@ public class Mazo {
     }
 
     public void validar() throws MazoInvalidoException {
-        if (mazo.size() != 20) {
+        if (mazo == null || mazo.size() != 20) {
             throw new MazoInvalidoException("te faltan o te sobran cartas wachin");
         }
 
         int basicos = 0;
         for (int i = 0; i < mazo.size(); i++) {
+            Carta actual = mazo.get(i);
+            if (actual == null) {
+                throw new MazoInvalidoException("El mazo contiene cartas nulas.");
+            }
+
             int copias = 0;
             for (int j = 0; j < mazo.size(); j++) {
-                if (mazo.get(i).getNombre().equals(mazo.get(j).getNombre())) {
+                Carta otra = mazo.get(j);
+                if (otra != null && actual.getNombre().equalsIgnoreCase(otra.getNombre())) {
                     copias++;
                 }
             }
             if (copias > 2) {
                 throw new MazoInvalidoException("OE! recuerde que no se pueden tener mas de 2 copias de la misma carta");
             }
-            if (mazo.get(i) instanceof Pokemon && ((Pokemon) mazo.get(i)).esBasico()) {
+
+            if (actual instanceof Pokemon && ((Pokemon) actual).esBasico()) {
                 basicos++;
             }
-            if (basicos < 6) {
-                throw new MazoInvalidoException("El mazo debe contener al menos 6 pokemones basicos");
-            }
+        }
+
+        if (basicos < 6) {
+            throw new MazoInvalidoException("El mazo debe contener al menos 6 pokemones basicos");
         }
     }
 
