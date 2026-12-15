@@ -57,8 +57,8 @@ Los archivos de guardado se almacenan en el directorio `guardados/`.
 
 ### Archivos de ejemplo
 
-- `guardados/mazo_ejemplo.txt`: ejemplo de configuración de un mazo.
-- `guardados/pp.txt`: ejemplo de archivo de partida.
+- `guardados/mazo_fuego_ejemplo.txt`: ejemplo de configuración de un mazo.
+- `guardados/partida_prueba.txt`: ejemplo de archivo de partida.
 
 ### Formato de los mazos (MAZO_V1)
 
