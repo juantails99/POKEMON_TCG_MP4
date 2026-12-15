@@ -193,6 +193,7 @@ proyecto-pokemon-tcg/
 └── README.md
 ```
 
+
 La arquitectura separa las responsabilidades principales mediante tres componentes:
 
 - **Modelo:** contiene la lógica del juego, las estructuras de datos, las reglas y la gestión de archivos.
