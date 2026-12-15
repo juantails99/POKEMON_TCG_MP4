@@ -195,10 +195,9 @@ proyecto-pokemon-tcg/
 
 La arquitectura separa las responsabilidades principales mediante tres componentes:
 
-- **Modelo:** contiene la lógica del juego, las estructuras de datos, las reglas y la gestión de archivos.
-- **Controlador:** coordina las acciones del usuario con la lógica del modelo y gestiona las excepciones.
-- **Vista:** se encarga de la interacción y presentación de información al usuario.
+Modelo: contiene la lógica del juego, las estructuras de datos, las reglas y la gestión de archivos.
+Controlador: coordina las acciones del usuario con la lógica del modelo y gestiona las excepciones.
+Vista: se encarga de la interacción y presentación de información al usuario.
+Desarrollado por: Juan Camilo Alvarez Medina, Joan Manuel Arcila Cano y Juan Jose Cardona Rodriguez.
 
----
-
-**Desarrollado por:** Juan Camilo Alvarez Medi
+Proyecto académico - MP4
