@@ -416,11 +416,26 @@ public class VistaGUI extends JFrame implements VistaJuego {
         btnCargarMazo.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                String archivo = pedirNombreArchivo(dialogo, "Nombre del archivo de mazo a cargar:");
-                if (archivo == null) {
+                List<String> mazosGuardados = controlador.getMazosGuardados();
+                if (mazosGuardados.isEmpty()) {
+                    mostrarError("No se encontraron mazos guardados.");
                     return;
                 }
-                List<String> cargadas = controlador.cargarMazo(archivo);
+                JComboBox<String> comboMazos = new JComboBox<>(mazosGuardados.toArray(new String[0]));
+                int resp = JOptionPane.showConfirmDialog(
+                        dialogo,
+                        new Object[] { "Selecciona un mazo guardado:", comboMazos },
+                        "Cargar mazo",
+                        JOptionPane.OK_CANCEL_OPTION,
+                        JOptionPane.PLAIN_MESSAGE);
+                if (resp != JOptionPane.OK_OPTION) {
+                    return;
+                }
+                Object sel = comboMazos.getSelectedItem();
+                if (sel == null) {
+                    return;
+                }
+                List<String> cargadas = controlador.cargarMazo(sel.toString());
                 if (cargadas != null) {
                     modeloElegidas.clear();
                     for (String c : cargadas) {

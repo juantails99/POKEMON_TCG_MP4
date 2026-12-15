@@ -309,6 +309,59 @@ public class GestorGuardado {
                 turnoJ0, turnoJ1, ganador, motivoVictoria, eventos);
     }
 
+    public List<String> listarMazosGuardados() {
+        return listarArchivosPorEncabezado("MAZO_V1");
+    }
+
+    public List<String> listarPartidasGuardadas() {
+        return listarArchivosPorEncabezado("PARTIDA_V1");
+    }
+
+    private List<String> listarArchivosPorEncabezado(String encabezadoEsperado) {
+        List<String> encontradas = new ArrayList<>();
+        List<Path> carpetas = new ArrayList<>();
+        carpetas.add(carpetaProyecto().resolve(CARPETA_GUARDADOS));
+        carpetas.add(Paths.get(CARPETA_GUARDADOS));
+        carpetas.add(Paths.get("."));
+        Path proyecto = Paths.get(CARPETA_PROYECTO);
+        if (Files.isDirectory(proyecto)) {
+            carpetas.add(proyecto);
+            carpetas.add(proyecto.resolve(CARPETA_GUARDADOS));
+        }
+        Path ejemplos = Paths.get("ejemplos");
+        if (Files.isDirectory(ejemplos)) {
+            carpetas.add(ejemplos);
+        }
+
+        for (Path carpeta : carpetas) {
+            if (!Files.isDirectory(carpeta)) {
+                continue;
+            }
+            try (var stream = Files.list(carpeta)) {
+                stream.filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".txt"))
+                        .filter(p -> {
+                            try {
+                                List<String> primeras = Files.readAllLines(p, StandardCharsets.UTF_8);
+                                return !primeras.isEmpty() && encabezadoEsperado.equals(primeras.get(0).trim());
+                            } catch (IOException | UncheckedIOException e) {
+                                return false;
+                            }
+                        })
+                        .map(p -> {
+                            String nombre = p.getFileName().toString();
+                            int punto = nombre.toLowerCase(Locale.ROOT).lastIndexOf(".txt");
+                            return punto > 0 ? nombre.substring(0, punto) : nombre;
+                        })
+                        .filter(nombre -> !encontradas.contains(nombre))
+                        .forEach(encontradas::add);
+            } catch (IOException e) {
+                // Si una carpeta no se puede listar, se omite sin tumbar el programa
+            }
+        }
+        return encontradas;
+    }
+
     private void validarEstadoCampoJugador(
             int idxJugador, PokemonEnJuego activo, List<PokemonEnJuego> banco)
             throws ArchivoCorruptoException {
@@ -337,47 +390,6 @@ public class GestorGuardado {
                     "Jugador " + (idxJugador + 1) + " (" + zona + "): PS (" + ps
                     + ") superan el máximo (" + psMax + ") de " + p.getCarta().getNombre() + ".");
         }
-    }
-
-    public List<String> listarPartidasGuardadas() {
-        List<String> encontradas = new ArrayList<>();
-        List<Path> carpetas = new ArrayList<>();
-        carpetas.add(carpetaProyecto().resolve(CARPETA_GUARDADOS));
-        carpetas.add(Paths.get(CARPETA_GUARDADOS));
-        carpetas.add(Paths.get("."));
-        Path proyecto = Paths.get(CARPETA_PROYECTO);
-        if (Files.isDirectory(proyecto)) {
-            carpetas.add(proyecto);
-            carpetas.add(proyecto.resolve(CARPETA_GUARDADOS));
-        }
-        Path ejemplos = Paths.get("ejemplos");
-        if (Files.isDirectory(ejemplos)) {
-            carpetas.add(ejemplos);
-        }
-
-        for (Path carpeta : carpetas) {
-            if (!Files.isDirectory(carpeta)) {
-                continue;
-            }
-            try (var stream = Files.list(carpeta)) {
-                stream.filter(Files::isRegularFile)
-                        .filter(p -> p.getFileName().toString().toLowerCase().endsWith(".txt"))
-                        .filter(p -> {
-                            try {
-                                List<String> primeras = Files.readAllLines(p, StandardCharsets.UTF_8);
-                                return !primeras.isEmpty() && "PARTIDA_V1".equals(primeras.get(0).trim());
-                            } catch (IOException | UncheckedIOException e) {
-                                return false;
-                            }
-                        })
-                        .map(p -> p.toString().replace("\\", "/"))
-                        .filter(ruta -> !encontradas.contains(ruta))
-                        .forEach(encontradas::add);
-            } catch (IOException e) {
-                // Si una carpeta no se puede listar, se omite sin tumbar el programa
-            }
-        }
-        return encontradas;
     }
 
     private Path carpetaProyecto() {
