@@ -617,7 +617,7 @@ public class GestorGuardado {
             throw new ArchivoCorruptoException(
                     "Línea " + numLinea + ": turno de entrada inválido (" + turnoEntrada + ").");
         }
-        if (ultimoEvo < -1 || (ultimoEvo >= 0 && ultimoEvo < turnoEntrada)) {
+        if (ultimoEvo < -1) {
             throw new ArchivoCorruptoException(
                     "Línea " + numLinea + ": último turno de evolución inválido (" + ultimoEvo + ").");
         }
