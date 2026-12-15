@@ -308,6 +308,10 @@ public class ControladorPartida {
         return gestorGuardado.listarPartidasGuardadas();
     }
 
+    public List<String> getMazosGuardados() {
+        return gestorGuardado.listarMazosGuardados();
+    }
+
     public List<String> cargarMazo(String nombreArchivo) {
         try {
             Mazo mazo = gestorGuardado.cargarMazo(nombreArchivo);

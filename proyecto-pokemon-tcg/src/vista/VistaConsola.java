@@ -143,11 +143,18 @@ public class VistaConsola implements VistaJuego {
                 String archivo = leerTexto("Nombre del archivo para guardar el mazo:");
                 controlador.guardarMazo(cartasElegidas, archivo);
             } else if (op == 4) {
-                String archivo = leerTexto("Nombre del archivo de mazo a cargar:");
-                List<String> cargadas = controlador.cargarMazo(archivo);
-                if (cargadas != null) {
-                    cartasElegidas.clear();
-                    cartasElegidas.addAll(cargadas);
+                List<String> mazosGuardados = controlador.getMazosGuardados();
+                if (mazosGuardados.isEmpty()) {
+                    mostrarError("No se encontraron mazos guardados.");
+                    continue;
+                }
+                int mIdx = seleccionarOpcion("Selecciona el numero de mazo a cargar:", mazosGuardados, true);
+                if (mIdx >= 0) {
+                    List<String> cargadas = controlador.cargarMazo(mazosGuardados.get(mIdx));
+                    if (cargadas != null) {
+                        cartasElegidas.clear();
+                        cartasElegidas.addAll(cargadas);
+                    }
                 }
             } else {
                 if (controlador.esMazoValido(cartasElegidas)) {
