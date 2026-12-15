@@ -187,8 +187,8 @@ proyecto-pokemon-tcg/
 │       └── ...
 │
 ├── guardados/
-│   ├── mazo_ejemplo.txt
-│   └── pp.txt
+│   ├── mazo_fuego_ejemplo.txt
+│   └── partida_prueba.txt
 │
 └── README.md
 ```
