@@ -1,3 +1,4 @@
+
 package modelo;
 
 import java.util.EnumMap;
@@ -76,11 +77,19 @@ public class PokemonEnJuego {
     }
 
     public void recibirDano(int cantidad) {
+        if (cantidad < 0) {
+            throw new IllegalArgumentException("El daño no puede ser negativo.");
+        }
         psActuales = Math.max(0, psActuales - cantidad);
     }
 
     public void curar(int cantidad) {
-        psActuales = Math.min(carta.getPsMaximos(), psActuales + cantidad);
+        if (cantidad < 0) {
+            throw new IllegalArgumentException("La curación no puede ser negativa.");
+        }
+        psActuales = (int) Math.min(
+                carta.getPsMaximos(),
+                (long) psActuales + cantidad);
     }
 
     public void adjuntarEnergia(TipoEnergia tipo) {

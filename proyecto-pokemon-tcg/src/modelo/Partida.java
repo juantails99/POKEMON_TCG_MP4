@@ -1,3 +1,4 @@
+
 package modelo;
 
 import java.util.ArrayDeque;
@@ -22,6 +23,10 @@ public class Partida {
     private int indicePrimerJugador;
 
     public Partida(Jugador j1, Jugador j2) {
+        if (j1 == null || j2 == null || j1 == j2) {
+            throw new IllegalArgumentException(
+                    "La partida necesita dos jugadores diferentes y válidos.");
+        }
         this.jugadores = new Jugador[] { j1, j2 };
         this.turnosJugador = new int[] { 0, 0 };
         this.registro = new ArrayDeque<>();
@@ -149,6 +154,10 @@ public class Partida {
         if (jugador == null || pokemon == null) {
             throw new AccionNoPermitidaException("Debes elegir un Pokémon básico.");
         }
+        if (jugador != jugadores[0] && jugador != jugadores[1]) {
+            throw new AccionNoPermitidaException(
+                    "Ese jugador no pertenece a esta partida.");
+        }
         int turnoPropio = (jugador == jugadores[0]) ? turnosJugador[0] : turnosJugador[1];
         if (!jugador.colocarActivoDesdeMano(pokemon, turnoPropio)) {
             throw new AccionNoPermitidaException(
@@ -159,6 +168,14 @@ public class Partida {
     }
 
     public void iniciarPrimerTurno() {
+        if (turnosJugador[0] != 0 || turnosJugador[1] != 0) {
+            throw new IllegalStateException("El primer turno ya fue iniciado.");
+        }
+        if (jugadores[0].getCampo().getActivo() == null
+                || jugadores[1].getCampo().getActivo() == null) {
+            throw new IllegalStateException(
+                    "Ambos jugadores deben tener un Pokémon activo.");
+        }
         Jugador primero = getJugadorActual();
         turnosJugador[indiceJugadorActivo] = 1;
         primero.iniciarTurno();
