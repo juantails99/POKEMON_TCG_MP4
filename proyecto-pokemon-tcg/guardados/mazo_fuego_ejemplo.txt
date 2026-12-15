@@ -1,0 +1,22 @@
+MAZO_V1
+CANTIDAD=20
+CARTA=Charmander
+CARTA=Charmander
+CARTA=Charmeleon
+CARTA=Charmeleon
+CARTA=Charizard
+CARTA=Charizard
+CARTA=Moltres EX
+CARTA=Moltres EX
+CARTA=Jigglypuff
+CARTA=Jigglypuff
+CARTA=Wigglytuff
+CARTA=Snorlax
+CARTA=Snorlax
+CARTA=Investigación del Profesor
+CARTA=Investigación del Profesor
+CARTA=Poción
+CARTA=Poción
+CARTA=Poké Ball
+CARTA=Poké Ball
+CARTA=Turbo Velocidad
